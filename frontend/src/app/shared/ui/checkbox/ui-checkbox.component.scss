@@ -1,0 +1,12 @@
+@use 'abstracts' as *;
+@use '../base/field';
+
+.ck {
+  @include flex(flex-start, flex-start, .55rem);
+  cursor: pointer;
+  font-size: .9rem;
+  padding: .2rem 0;
+  &.disabled { opacity: .6; cursor: not-allowed; }
+  input { margin: .15rem 0 0; flex: none; width: 18px; height: 18px; accent-color: var(--brand); }
+  .req { color: var(--danger); margin-left: 2px; }
+}

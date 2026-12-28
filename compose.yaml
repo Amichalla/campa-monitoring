@@ -1,0 +1,7 @@
+services:
+  db:
+    image: mysql:9
+    environment:
+      MYSQL_ROOT_PASSWORD: localdev
+      MYSQL_DATABASE: campa_dev
+    ports: ["127.0.0.1:3306:3306"]

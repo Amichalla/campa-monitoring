@@ -1,0 +1,91 @@
+@if (work(); as w) {
+  <div class="wa-scroll">
+    <table class="table compact wa">
+      <thead>
+        <tr>
+          <th>S.No</th><th>Activity Name</th><th>Description</th>
+          @if (targetsOnly()) {
+            <th class="num">Physical Target</th>
+          } @else {
+          <th class="num">Proposed Physical</th><th class="num">National Approved Physical</th><th class="num">Activity Carried out Physical</th>
+          <th class="num">Proposed Amount (₹)</th><th class="num">Approved By National CAMPA (₹)</th><th class="num">Fund Utilised By State (₹)</th>
+          }
+          @if (verified()) { <th class="num">Verified on ground</th> }
+          @if (forms()) { <th class="formcol">Inspection form</th> }
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of w.activities; track a.id; let i = $index) {
+          <tr [class.focus]="focus() === i + 1" [class.dim]="focus() != null && focus() !== i + 1" [attr.aria-current]="focus() === i + 1 ? 'true' : null">
+            <td>{{ i + 1 }}</td>
+            <td><b>{{ a.name }}</b>
+              @for (k of a.kml; track k.uuid) {
+                @if (k.uuid) { <a class="kml" [routerLink]="['/kml', k.uuid]" [queryParams]="{ workId: w.workId }" title="Open the KML boundary: map, details and overlapping works"><app-icon name="map" [size]="12" /> {{ k.name }}</a> }
+                @else { <div class="kml"><app-icon name="map" [size]="12" /> {{ k.name }}</div> }
+              }</td>
+            <td class="desc">{{ a.description || '-' }}</td>
+            @if (targetsOnly()) {
+            <td class="num">{{ a.approvedPhysical ?? a.quantity ?? '-' }}</td>
+            } @else {
+            <td class="num">{{ a.quantity ?? '-' }}</td>
+            <td class="num">{{ a.approvedPhysical ?? '-' }}</td>
+            <td class="num">{{ a.carriedOut ?? (w.activities.length === 1 ? w.carriedOut : null) ?? '-' }}</td>
+            <td class="num">{{ a.costing != null ? (a.costing | number: '1.0-0') : '-' }}</td>
+            <td class="num">{{ a.fundNational != null ? (a.fundNational | number: '1.0-0') : '-' }}</td>
+            <td class="num" [class.over]="(a.utilisedFund ?? 0) > (a.fundNational ?? a.costing ?? Infinity)">{{ a.utilisedFund != null ? (a.utilisedFund | number: '1.0-0') : '-' }}</td>
+            }
+            @if (verified()) {
+              @let v = verified()!['wa' + (i + 1) + '_verified'];
+              <td class="num"><b>{{ v ?? '-' }}</b></td>
+            }
+            @if (forms()) {
+              @let f = form(i);
+              <td class="formcol">
+                @if (f) {
+                  <div class="fmeta" [title]="f.logframeName || 'No log-frame form built for this activity yet'">
+                    <span class="lf" [class.none]="!f.hasForm">{{ f.hasForm ? f.logframeCode : 'No form yet' }}</span>
+                    @if (f.status) { <span class="st st-{{ f.status.toLowerCase() }}">{{ f.status === 'IN_PROGRESS' ? 'IN PROGRESS' : f.status }}</span> }
+                    @if (f.score != null) { <span class="sc">{{ f.score | number: '1.0-1' }}</span> }
+                  </div>
+                  <div class="facts">
+                    @if (!f.inspectionId && !f.hasForm) {
+                      <span class="locked" title="National must build this activity's log-frame form before it can be inspected"><app-icon name="lock" [size]="12" /> Form not built</span>
+                    } @else if (!f.inspectionId) {
+                      @if (canOpen()) {
+                        <button type="button" class="btn sm primary" [disabled]="opening() === f.seq" (click)="openForm.emit(f.seq)">
+                          <app-icon [name]="opening() === f.seq ? 'refresh' : 'clipboard'" [class.spin]="opening() === f.seq" [size]="13" />
+                          {{ assignLabel() }}
+                        </button>
+                      } @else if (f.status !== 'IN_PROGRESS') { <span class="muted small">Not inspected</span> }
+                    } @else if (f.inspectorId === meId() && !isDone(f)) {
+                      <a class="btn sm primary" [routerLink]="['/inspections', f.inspectionId]"><app-icon name="pencil" [size]="13" /> Continue</a>
+                    } @else {
+                      <a class="btn sm ghost" [routerLink]="['/inspections', f.inspectionId]"><app-icon name="eye" [size]="13" /> View</a>
+                    }
+                  </div>
+                  @if (f.inspector && f.inspectorId !== meId()) { <small class="muted who">{{ f.inspector }}</small> }
+                }
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr><td [attr.colspan]="colspan()" class="muted">No activity details in the APO for this work.</td></tr>
+        }
+      </tbody>
+      @if (w.activities.length > 1) {
+        <tfoot>
+          <tr><td></td><td colspan="2"><b>Total</b></td>@if (targetsOnly()) {<td class="num">{{ sum('approvedPhysical') | number: '1.0-3' }}</td>} @else {<td class="num">{{ sum('quantity') | number: '1.0-3' }}</td><td class="num">{{ sum('approvedPhysical') | number: '1.0-3' }}</td><td class="num">{{ w.carriedOut ?? '-' }}</td>
+            <td class="num">{{ sum('costing') | number: '1.0-0' }}</td><td class="num">{{ sum('fundNational') | number: '1.0-0' }}</td><td class="num">{{ sum('utilisedFund') | number: '1.0-0' }}</td>}@if (verified()) {<td></td>}@if (forms()) {<td class="formcol"><b>{{ progress().done }}/{{ progress().total }}</b> approved</td>}</tr>
+        </tfoot>
+      }
+    </table>
+  </div>
+  <p class="muted small unit">Unit: {{ w.unitHeading || '-' }}</p>
+  @if (forms() && progress().total) {
+    <div class="wprog" role="status">
+      <span>Activity inspections approved: <b>{{ progress().done }} of {{ progress().total }}</b></span>
+      <div class="bar" aria-hidden="true"><i [style.width.%]="progress().pct"></i></div>
+      <b>{{ progress().pct }}%</b>
+    </div>
+  }
+}

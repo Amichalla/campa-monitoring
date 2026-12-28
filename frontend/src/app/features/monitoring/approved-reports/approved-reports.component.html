@@ -1,0 +1,45 @@
+<app-ui-page-banner heading="Approved TPM&E Reports" subtitle="Formal Mid-term and Final reports approved by the State/UT Authority" icon="file-check" />
+
+@if (error()) {
+  <div class="alert err">{{ error() }} <button class="link" (click)="load()">Retry</button></div>
+}
+
+<app-ui-panel [flush]="true">
+  <div class="filters">
+    <app-ui-input icon="search" placeholder="Search State, file or officer" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+    <app-ui-select [options]="states()" placeholder="All States/UTs" [ngModel]="state()" (ngModelChange)="state.set($event)" />
+    <app-ui-select [options]="cycles()" placeholder="All years" [ngModel]="cycle()" (ngModelChange)="cycle.set($event)" />
+    <app-ui-select [options]="types" placeholder="All reports" [ngModel]="type()" (ngModelChange)="type.set($event)" />
+    <span class="exp">
+      <button class="btn sm" (click)="export('excel')"><app-icon name="excel" [size]="16" /> Excel</button>
+      <button class="btn sm" (click)="export('pdf')"><app-icon name="pdf" [size]="16" /> PDF</button>
+    </span>
+  </div>
+  <div class="scroll">
+    <table class="table">
+      <thead>
+        <tr><th>State/UT</th><th>Financial Year</th><th>Package</th><th>Report</th><th>File</th><th>Submitted</th><th>Approved</th></tr>
+      </thead>
+      <tbody>
+        @if (rows() === null) {
+          <tr><td colspan="7"><div class="page-loading"></div></td></tr>
+        }
+        @for (r of filtered(); track r.id) {
+          <tr>
+            <td><b>{{ r.stateName }}</b></td>
+            <td>{{ r.cycle }}</td>
+            <td><a [routerLink]="['/packages', r.packageId]">Package {{ r.packageNo }}</a></td>
+            <td><span class="badge">{{ r.typeLabel }}</span> <small class="muted">v{{ r.version }}</small></td>
+            <td><button class="link" (click)="download(r)"><app-icon name="pdf" [size]="14" /> {{ r.fileName }}</button><small class="muted d">{{ fileSize(r.sizeBytes) }}</small></td>
+            <td>{{ r.uploadedAt | date: 'dd MMM y' }}<small class="muted d">{{ r.uploadedByName }}</small></td>
+            <td>{{ r.reviewedAt | date: 'dd MMM y' }}<small class="muted d">{{ r.reviewedByName }}</small></td>
+          </tr>
+        } @empty {
+          @if (rows() !== null) {
+            <tr><td colspan="7"><app-ui-empty-state icon="file-check" heading="No approved reports" message="Reports appear here once the State/UT Authority approves them." /></td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</app-ui-panel>

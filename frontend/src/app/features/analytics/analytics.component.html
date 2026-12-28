@@ -1,0 +1,274 @@
+<app-ui-page-banner [heading]="'Activity Analytics' | t" icon="chart"
+  [subtitle]="'Interactive dashboard - choose any view: pie, donut, bar, line or table, filter by location and compare activities.' | t">
+  <button class="btn sm" type="button" (click)="print()"><app-icon name="print" /> {{ 'Print' | t }}</button>
+  <a class="btn sm" routerLink="/tracker"><app-icon name="target" /> {{ 'Work Completion Tracker' | t }}</a>
+</app-ui-page-banner>
+
+<!-- ============ filters ============ -->
+<section class="filters card no-print" [class.closed]="!filtersOpen()" aria-label="Filters">
+  <header>
+    <button type="button" class="ftoggle" (click)="filtersOpen.set(!filtersOpen())" [attr.aria-expanded]="filtersOpen()">
+      <app-icon name="filter" /> <b>{{ 'Filters' | t }}</b>
+      @if (activeFilters()) {
+        <span class="count">{{ activeFilters() }}</span>
+      }
+      <app-icon [name]="filtersOpen() ? 'chevron-up' : 'chevron-down'" />
+    </button>
+    <span class="spacer"></span>
+    @if (activeFilters()) {
+      <button class="btn sm" type="button" (click)="resetFilters()"><app-icon name="reset" /> {{ 'Reset' | t }}</button>
+    }
+  </header>
+  @if (filtersOpen()) {
+    <div class="fgrid">
+      <app-location-picker class="loc" compact [allLabel]="'All' | t" [ngModel]="loc()" (ngModelChange)="loc.set($event)" />
+      <app-ui-select [label]="'Financial year' | t" [placeholder]="'All' | t" [options]="facets().finYears"
+        [ngModel]="finYear()" (ngModelChange)="finYear.set($event)" />
+      <app-ui-select [label]="'Activity head' | t" [placeholder]="'All' | t" [options]="facets().headings"
+        [ngModel]="heading()" (ngModelChange)="heading.set($event)" />
+      <app-ui-select [label]="'Sub-activity' | t" [placeholder]="'All' | t" [options]="facets().subActivities"
+        [ngModel]="subActivity()" (ngModelChange)="subActivity.set($event)" />
+      <app-ui-select [label]="'Work type' | t" [placeholder]="'All' | t" [options]="facets().workTypes"
+        [ngModel]="workType()" (ngModelChange)="workType.set($event)" />
+      <app-ui-multiselect class="acts" [label]="'Activities' | t" [placeholder]="'All activities' | t" [options]="facets().activities"
+        [hint]="'Pick 2 or 3 activities to compare them side by side' | t"
+        [ngModel]="activities()" (ngModelChange)="activities.set($event)" />
+    </div>
+  }
+</section>
+
+@if (error()) {
+  <div class="alert err" role="alert">{{ error() }}</div>
+}
+
+<!-- ============ KPIs ============ -->
+@if (summary(); as s) {
+  <div class="kpis" [class.dim]="loading()">
+    <div class="kpi"><div class="lbl">{{ 'Total works' | t }}</div><div class="val">{{ s.works | number }}</div>
+      <div class="sub">{{ s.completedWorks | number }} {{ 'fully complete' | t }}</div></div>
+    <div class="kpi"><div class="lbl">{{ 'Activities' | t }}</div><div class="val">{{ s.activities | number }}</div>
+      <div class="sub">{{ s.completedActivities | number }} {{ 'complete' | t }}</div></div>
+    <div class="kpi"><div class="lbl">{{ 'Completion' | t }}</div><div class="val">{{ s.completionPct | number: '1.0-1' }}%</div>
+      <div class="meter"><span [style.width.%]="s.completionPct" [class]="pctClass(s.completionPct)"></span></div></div>
+    <div class="kpi"><div class="lbl">{{ 'Physical progress' | t }}</div><div class="val">{{ s.physicalPct | number: '1.0-1' }}%</div>
+      <div class="meter"><span [style.width.%]="s.physicalPct" [class]="pctClass(s.physicalPct)"></span></div></div>
+    <div class="kpi"><div class="lbl">{{ 'Fund approved' | t }}</div><div class="val">{{ crore(s.fundApproved) }}</div>
+      <div class="sub">{{ 'Utilised' | t }} {{ crore(s.fundUtilised) }}</div></div>
+    <div class="kpi"><div class="lbl">{{ 'Fund utilisation' | t }}</div><div class="val">{{ s.financialPct | number: '1.0-1' }}%</div>
+      <div class="meter"><span [style.width.%]="s.financialPct" [class]="pctClass(s.financialPct)"></span></div></div>
+    <div class="kpi"><div class="lbl">{{ 'Inspections' | t }}</div><div class="val">{{ s.inspections | number }}</div>
+      <div class="sub">{{ 'Avg. score' | t }} {{ s.avgScore != null ? (s.avgScore | number: '1.1-2') : '-' }}</div></div>
+  </div>
+} @else if (loading()) {
+  <div class="page-loading"></div>
+}
+
+<!-- ============ compare ============ -->
+<section class="card compare">
+  <header class="whead">
+    <h3 class="dash-title"><app-icon name="compare" /> {{ 'Compare activities' | t }}</h3>
+    <span class="spacer"></span>
+    @if (canCompare()) {
+      <div class="ctl no-print">
+        <label>{{ 'Across' | t }}
+          <select [ngModel]="compareDim()" (ngModelChange)="compareDim.set($event)">
+            @for (g of compareDims; track g.value) { <option [ngValue]="g.value">{{ g.label | t }}</option> }
+          </select>
+        </label>
+        <label>{{ 'Metric' | t }}
+          <select [ngModel]="compareMetric()" (ngModelChange)="compareMetric.set($event)">
+            @for (m of metrics; track m.key) { <option [ngValue]="m.key">{{ m.label | t }}</option> }
+          </select>
+        </label>
+        <div class="seg" role="group" aria-label="View">
+          @for (v of views; track v.value) {
+            @if (v.value !== 'pie' && v.value !== 'donut') {
+              <button type="button" [class.on]="compareView() === v.value" (click)="compareView.set(v.value)" [title]="v.label | t" [attr.aria-pressed]="compareView() === v.value">
+                <app-icon [name]="v.icon" />
+              </button>
+            }
+          }
+        </div>
+        <button class="btn sm" type="button" (click)="exportCompare('excel')" title="Excel"><app-icon name="excel" /></button>
+        <button class="btn sm" type="button" (click)="exportCompare('pdf')" title="PDF"><app-icon name="pdf" /></button>
+      </div>
+    }
+  </header>
+  @if (!canCompare()) {
+    <p class="muted hint"><app-icon name="info" /> {{ 'Select two or three activities in the Activities filter to compare them across years, divisions or states.' | t }}</p>
+  } @else if (compareResult()?.compare; as c) {
+    @if (compareView() === 'table') {
+      <div class="scroll">
+        <table class="table compact">
+          <thead><tr><th>{{ dimLabel(c.dimension) | t }}</th>
+            @for (s of c.series; track s.name) { <th class="num">{{ s.name }}</th> }</tr></thead>
+          <tbody>
+            @for (cat of c.categories; track cat; let i = $index) {
+              <tr><td>{{ cat }}</td>
+                @for (s of c.series; track s.name) { <td class="num">{{ $any(s.rows[i]?.[compareMetric()]) | number: '1.0-2' }}</td> }</tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (compareSpec(); as spec) {
+      <app-hc-chart [spec]="spec" [height]="340" />
+    }
+  } @else {
+    <div class="page-loading"></div>
+  }
+</section>
+
+<!-- ============ widgets ============ -->
+<div class="wtoolbar no-print">
+  <span class="ornament">{{ 'Dashboard widgets' | t }}</span>
+  <button class="btn sm primary" type="button" (click)="addWidget()"><app-icon name="plus" /> {{ 'Add widget' | t }}</button>
+  <button class="btn sm" type="button" (click)="resetLayout()"><app-icon name="reset" /> {{ 'Reset layout' | t }}</button>
+</div>
+
+<div class="widgets" [class.dim]="loading()">
+  @for (card of cards(); track card.w.id; let first = $first; let last = $last) {
+    @let w = card.w;
+    <section class="card widget" [class.wide]="w.wide || w.view === 'table'">
+      <header class="whead">
+        <h3 class="dash-title">{{ w.title | t }}</h3>
+        <span class="spacer"></span>
+        <div class="seg no-print" role="group" aria-label="Chart type">
+          @for (v of views; track v.value) {
+            <button type="button" [class.on]="w.view === v.value" (click)="update(w, { view: v.value })" [title]="v.label | t" [attr.aria-pressed]="w.view === v.value">
+              <app-icon [name]="v.icon" />
+            </button>
+          }
+        </div>
+        <div class="wmenu no-print">
+          <button class="ib" type="button" (click)="editing.set(editing() === w.id ? null : w.id)" title="Configure" [attr.aria-expanded]="editing() === w.id"><app-icon name="settings" /></button>
+          <button class="ib" type="button" (click)="exportWidget(w, 'excel')" title="Excel"><app-icon name="excel" /></button>
+          <button class="ib" type="button" (click)="exportWidget(w, 'pdf')" title="PDF"><app-icon name="pdf" /></button>
+        </div>
+      </header>
+
+      @if (editing() === w.id) {
+        <div class="wedit no-print">
+          <label>{{ 'Title' | t }} <input [ngModel]="w.title" (ngModelChange)="update(w, { title: $event })" /></label>
+          <label>{{ 'Data source' | t }}
+            <select [ngModel]="w.source ?? 'works'" (ngModelChange)="setSource(w, $event)">
+              <option value="works">{{ 'PARIVESH works & activities' | t }}</option>
+              <option value="form">{{ 'Log frame form data (inspections)' | t }}</option>
+            </select>
+          </label>
+          @if (w.source === 'form') {
+            <label>{{ 'Log frame' | t }}
+              <select [ngModel]="w.form?.logframeId" (ngModelChange)="updateForm(w, { logframeId: $event })">
+                @for (l of catalog(); track l.id) { <option [ngValue]="l.id">{{ l.name }} ({{ l.inspections }})</option> }
+              </select>
+            </label>
+            <label>{{ 'Form field' | t }}
+              <select [ngModel]="w.form?.field" (ngModelChange)="updateForm(w, { field: $event })">
+                @for (f of fieldsOf(w.form?.logframeId); track f.key) {
+                  <option [ngValue]="f.key">{{ f.section ? f.section + ' › ' : '' }}{{ f.label }}</option>
+                }
+              </select>
+            </label>
+            <label>{{ 'Aggregation' | t }}
+              <select [ngModel]="w.form?.agg" (ngModelChange)="updateForm(w, { agg: $event })" [disabled]="isChoice(w)">
+                @for (a of formAggs; track a.value) { <option [ngValue]="a.value">{{ a.label | t }}</option> }
+              </select>
+            </label>
+            <label>{{ 'Group by' | t }}
+              <select [ngModel]="w.form?.groupBy" (ngModelChange)="updateForm(w, { groupBy: $event })">
+                @for (g of formGroups; track g.value) {
+                  @if (g.value !== 'answer' || isChoice(w)) { <option [ngValue]="g.value">{{ g.label | t }}</option> }
+                }
+              </select>
+            </label>
+            @if (!catalog().length) {
+              <p class="muted hint">{{ 'No published log frame yet - publish a log frame and submit inspections to chart its form fields.' | t }}</p>
+            }
+          } @else {
+            <label>{{ 'Group by' | t }}
+              <select [ngModel]="w.groupBy" (ngModelChange)="update(w, { groupBy: $event })">
+                @for (g of groups; track g.value) { <option [ngValue]="g.value">{{ g.label | t }}</option> }
+              </select>
+            </label>
+            <label>{{ 'Split by' | t }}
+              <select [ngModel]="w.splitBy ?? null" (ngModelChange)="update(w, { splitBy: $event })">
+                <option [ngValue]="null">{{ 'None' | t }}</option>
+                @for (g of groups; track g.value) {
+                  @if (g.value !== w.groupBy) { <option [ngValue]="g.value">{{ g.label | t }}</option> }
+                }
+              </select>
+            </label>
+            <label>{{ 'Metric' | t }}
+              <select [ngModel]="w.metric" (ngModelChange)="update(w, { metric: $event })">
+                @for (m of metrics; track m.key) { <option [ngValue]="m.key">{{ m.label | t }}</option> }
+              </select>
+            </label>
+          }
+          <label>{{ 'Show top' | t }}
+            <select [ngModel]="w.top" (ngModelChange)="update(w, { top: $event })">
+              <option [ngValue]="5">5</option><option [ngValue]="8">8</option><option [ngValue]="10">10</option>
+              <option [ngValue]="15">15</option><option [ngValue]="25">25</option><option [ngValue]="0">{{ 'All' | t }}</option>
+            </select>
+          </label>
+          <label class="chk"><input type="checkbox" [ngModel]="w.wide" (ngModelChange)="update(w, { wide: $event })" /> {{ 'Full width' | t }}</label>
+          <div class="btn-group">
+            <button class="btn sm" type="button" [disabled]="first" (click)="move(w, -1)"><app-icon name="arrow-up" /></button>
+            <button class="btn sm" type="button" [disabled]="last" (click)="move(w, 1)"><app-icon name="arrow-down" /></button>
+            <button class="btn sm danger" type="button" (click)="remove(w)"><app-icon name="trash" /> {{ 'Remove' | t }}</button>
+          </div>
+        </div>
+      }
+
+      @let rows = card.rows;
+      @if (!card.has) {
+        <p class="muted empty">{{ (loading() ? 'Loading…' : 'No data for the selected filters') | t }}</p>
+      } @else if (w.view === 'table' && card.matrix; as m) {
+        <div class="scroll tbl">
+          <table class="table compact">
+            <thead>
+              <tr><th class="sn">#</th><th>{{ (w.source === 'form' ? 'Group' : dimLabel(w.groupBy)) | t }}</th>
+                @for (s of m.series; track s.name) { <th class="num">{{ s.name }}</th> }</tr>
+            </thead>
+            <tbody>
+              @for (c of m.categories; track c; let i = $index) {
+                <tr><td class="sn">{{ i + 1 }}</td><td>{{ c }}</td>
+                  @for (s of m.series; track s.name) { <td class="num">{{ s.data[i] | number: '1.0-2' }}</td> }</tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="caption">{{ caption(w) }}</p>
+      } @else if (w.view === 'table') {
+        <div class="scroll tbl">
+          <table class="table compact">
+            <thead>
+              <tr>
+                <th class="sn">#</th><th>{{ dimLabel(w.groupBy) | t }}</th>
+                <th class="num">{{ 'Works' | t }}</th><th class="num">{{ 'Activities' | t }}</th><th class="num">{{ 'Complete' | t }}</th>
+                <th>{{ 'Completion' | t }}</th><th class="num hide-m">{{ 'Physical %' | t }}</th>
+                <th class="num">{{ 'Fund approved' | t }}</th><th class="num">{{ 'Fund utilised' | t }}</th>
+                <th class="num hide-m">{{ 'Utilisation %' | t }}</th><th class="num hide-m">{{ 'Inspections' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of rows; track r.key; let i = $index) {
+                <tr>
+                  <td class="sn">{{ i + 1 }}</td><td>{{ r.label }}</td>
+                  <td class="num">{{ r.works | number }}</td><td class="num">{{ r.activities | number }}</td>
+                  <td class="num">{{ r.completedActivities | number }}</td>
+                  <td class="bar"><div class="meter sm"><span [style.width.%]="r.completionPct" [class]="pctClass(r.completionPct)"></span></div>
+                    <small>{{ r.completionPct | number: '1.0-1' }}%</small></td>
+                  <td class="num hide-m">{{ r.physicalPct | number: '1.0-1' }}</td>
+                  <td class="num">{{ crore(r.fundApproved) }}</td><td class="num">{{ crore(r.fundUtilised) }}</td>
+                  <td class="num hide-m">{{ r.financialPct | number: '1.0-1' }}</td><td class="num hide-m">{{ r.inspections }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-hc-chart [spec]="card.spec" [height]="card.height" />
+        <p class="caption">{{ caption(w) }}</p>
+      }
+    </section>
+  }
+</div>

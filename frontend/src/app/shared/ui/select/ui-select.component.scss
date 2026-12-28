@@ -1,0 +1,31 @@
+@use 'abstracts' as *;
+@use '../base/field';
+
+.ui-box {
+  @include control;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: 0 .75rem;
+  &.disabled { opacity: .65; background: var(--bg); }
+
+  select {
+    flex: 1;
+    min-width: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: .5rem 1.6rem .5rem 0 !important;
+    min-height: auto !important;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .pre { color: var(--muted); }
+  .chev { position: absolute; right: .7rem; pointer-events: none; color: var(--brand); }
+}

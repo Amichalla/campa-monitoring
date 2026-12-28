@@ -1,0 +1,28 @@
+@use 'abstracts' as *;
+
+:host { display: block; }
+.status-bar { @include flex(center, flex-start, space(2)); flex-wrap: wrap; margin-bottom: space(2); .warn { color: var(--warn); font-weight: 600; @include flex(center, flex-start, .25rem); } }
+.actions { @include flex(center, flex-start, space(2)); flex-wrap: wrap; margin-bottom: space(3); }
+.cols {
+  display: grid;
+  gap: space(3);
+  grid-template-columns: 1fr;
+  margin-bottom: space(3);
+  @include up(lg) { grid-template-columns: 3fr 2fr; }
+}
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem space(3); margin: 0 0 space(2); }
+dt { color: var(--muted); }
+dd { margin: 0; }
+.timeline {
+  list-style: none; margin: 0; padding: 0;
+  li { border-left: 2px solid var(--line-strong); padding: .2rem 0 .6rem space(3); position: relative; }
+  li::before { content: ''; position: absolute; left: -6px; top: .45rem; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
+}
+.chk { @include flex(center, flex-start, .4rem); margin: 0 0 space(2); cursor: pointer; }
+.grid {
+  display: grid;
+  gap: space(3);
+  grid-template-columns: 1fr;
+  margin-bottom: space(3);
+  @include up(md) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

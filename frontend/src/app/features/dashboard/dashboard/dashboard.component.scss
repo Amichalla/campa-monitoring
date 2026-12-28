@@ -1,0 +1,7 @@
+.kpis { display:grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap:.7rem; margin-bottom:1rem }
+.kpi { background:var(--card); border-radius:14px; padding:.9rem; border-left:5px solid var(--brand); box-shadow: var(--shadow) }
+.kpi small { color:var(--muted); display:block; font-size:.75rem } .kpi b { font-size:1.7rem; color:var(--brand) } .kpi i { font-size:.9rem; color:var(--muted); font-style:normal }
+.kpi span { display:block; font-size:.72rem; color:var(--muted) }
+.kpi:nth-child(2) { border-color:#f9a825 } .kpi:nth-child(3) { border-color:#0277bd } .kpi:nth-child(4) { border-color:#6a1b9a } .kpi:nth-child(6) { border-color:#c62828 }
+.grid2 { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:1rem; margin-bottom:1rem }
+.grid2 .card { margin:0 } h3 { margin-top:0; font-size:1rem; color:var(--brand) }

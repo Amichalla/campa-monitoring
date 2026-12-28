@@ -1,0 +1,107 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/favicon.ico",
+          "/index.csr.html",
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js"
+        ]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
+        ]
+      }
+    }
+  ],
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/**/*__*/**",
+    "!/api/**"
+  ],
+  "dataGroups": [
+    {
+      "name": "master-data",
+      "urls": [
+        "/api/activities",
+        "/api/activities/**",
+        "/api/forms",
+        "/api/forms/**",
+        "/api/auth/me",
+        "/api/users",
+        "/api/users/**",
+        "/api/master/**",
+        "/api/logframes",
+        "/api/logframes/**"
+      ],
+      "cacheConfig": {
+        "maxAge": "7d",
+        "timeout": "5s",
+        "maxSize": 200,
+        "strategy": "freshness"
+      }
+    },
+    {
+      "name": "work",
+      "urls": [
+        "/api/inspections",
+        "/api/inspections/**",
+        "/api/dashboard",
+        "/api/notifications",
+        "/api/packages",
+        "/api/packages/**",
+        "/api/campa-works",
+        "/api/campa-works/**",
+        "/api/analytics/**"
+      ],
+      "cacheConfig": {
+        "maxAge": "3d",
+        "timeout": "6s",
+        "maxSize": 300,
+        "strategy": "freshness"
+      }
+    },
+    {
+      "name": "public",
+      "urls": [
+        "/api/public/newsletters",
+        "/api/public/newsletters/**",
+        "/api/public/headline",
+        "/api/public/newsletter-templates"
+      ],
+      "cacheConfig": {
+        "maxAge": "2d",
+        "timeout": "5s",
+        "maxSize": 100,
+        "strategy": "freshness"
+      }
+    },
+    {
+      "name": "files",
+      "urls": [
+        "/api/public/files/**",
+        "/api/files/**"
+      ],
+      "cacheConfig": {
+        "maxAge": "30d",
+        "maxSize": 300,
+        "strategy": "performance"
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+<label class="ck" [class.disabled]="disabled()" [for]="inputId()">
+  <input
+    type="checkbox"
+    [id]="inputId()"
+    [checked]="value()"
+    [disabled]="disabled() || readonly()"
+    [attr.aria-invalid]="!!errorText"
+    (change)="onToggle($any($event.target).checked)"
+  />
+  <span class="txt">{{ label() }}<ng-content />@if (isRequired) {<span class="req" aria-hidden="true">*</span>}</span>
+</label>
+@if (errorText) {
+  <span class="ui-error" role="alert">{{ errorText }}</span>
+} @else if (hint()) {
+  <span class="ui-hint">{{ hint() }}</span>
+}

@@ -1,0 +1,11 @@
+<div class="bars">
+  @for (d of data(); track d.label) {
+    <div class="row" [title]="d.label + ': ' + d.value">
+      <span class="lbl">{{ d.label }}</span>
+      <span class="track"><span class="fill" [style.width.%]="(d.value / max()) * 100" [style.background]="d.color || color()"></span></span>
+      <span class="val">{{ d.value }}</span>
+    </div>
+  } @empty {
+    <div class="muted">No data yet</div>
+  }
+</div>

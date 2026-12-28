@@ -1,0 +1,172 @@
+@if (schema(); as s) {
+  <div class="score-bar card" [class.sticky]="!readonly()">
+    <div title="Average of the 0-5 indicator scores in this logbook"><small>Live indicator score</small><b>{{ live().avg != null ? (live().avg | number: '1.1-2') : '–' }} / 5</b></div>
+    <div><small>Grade</small><b>{{ live().grade || '–' }}</b></div>
+    <div><small>Indicators</small><b>{{ live().scored }}/{{ live().total }}</b></div>
+    <div><small>Complete</small><b>{{ completion() }}%</b></div>
+  </div>
+  <nav class="sec-nav no-print">
+    @for (sec of s.sections; track sec.id; let i = $index) {
+      <button type="button" [class.on]="open() === i" (click)="open.set(open() === i ? -1 : i)">{{ i + 1 }}. {{ sec.title }}@if (sec.repeatable) { <span class="cnt">{{ rows(sec).length }}</span> }</button>
+    }
+  </nav>
+  @for (sec of s.sections; track sec.id; let i = $index) {
+    <section class="card fsec">
+      <h3 (click)="open.set(open() === i ? -1 : i)">
+        <span>{{ i + 1 }}. {{ sec.title }} @if (sec.repeatable) { <small class="rep-tag"><app-icon name="repeat" /> {{ rows(sec).length }} row(s)</small> }</span>
+        <span class="chev"><app-icon [name]="open() === i || expandAll() ? 'chevron-down' : 'chevron-right'" /></span>
+      </h3>
+      @if (open() === i || expandAll()) {
+        @if (sec.description) { <p class="muted small">{{ sec.description }}</p> }
+        @if (sec.repeatable) {
+          @for (row of rows(sec); track $index; let r = $index) {
+            <div class="row-card">
+              <div class="row-head">
+                <b>{{ rowTitle(sec, row, r) }}</b>
+                @if (canRemoveRow(sec)) {
+                  <button type="button" class="btn sm danger" (click)="delSecRow(sec, r)" [attr.aria-label]="'Remove row ' + (r + 1)"><app-icon name="trash" /> Remove</button>
+                }
+              </div>
+              <div class="fields">
+                <ng-container *ngTemplateOutlet="fieldsTpl; context: { fields: sec.fields, sc: row, cx: ctx(row), pfx: sec.key + '_' + r + '_' }" />
+              </div>
+            </div>
+          } @empty {
+            <p class="muted small">No rows yet.</p>
+          }
+          @if (extraRows(sec) > 0) {
+            <p class="small warn">{{ extraRows(sec) }} more row(s) than the number entered - remove the extra row(s) or update the count.</p>
+          }
+          @if (canAddRow(sec)) {
+            <button type="button" class="btn sm" (click)="addSecRow(sec)"><app-icon name="plus" /> {{ sec.addLabel || 'Add row' }}</button>
+          }
+        } @else {
+          <div class="fields">
+            <ng-container *ngTemplateOutlet="fieldsTpl; context: { fields: sec.fields, sc: answers(), cx: answers(), pfx: '' }" />
+          </div>
+        }
+      }
+    </section>
+  }
+}
+
+<ng-template #fieldsTpl let-fields="fields" let-sc="sc" let-cx="cx" let-pfx="pfx">
+  @for (f of fields; track f.key) {
+    @if (isVisible(f, cx)) {
+    <div class="fld" [class.wide]="wide(f)" [class.invalid]="showErrors() && isMissing(f, sc, cx)">
+      @if (f.type !== 'heading') {
+        <label [attr.for]="pfx + f.key">{{ f.label }} @if (isRequired(f, cx)) {<span class="req">*</span>} @if (f.unit && !f.label.includes('(' + f.unit + ')')) {<small>({{ f.unit }})</small>} @if (f.readonly && f.type !== 'formula') {<small class="auto">auto</small>}</label>
+      }
+      @switch (f.type) {
+        @case ('heading') { <h4 class="fh">{{ f.label }}</h4> }
+        @case ('textarea') { <textarea [id]="pfx + f.key" rows="3" [disabled]="ro(f)" [(ngModel)]="sc[f.key]" (ngModelChange)="emit()"></textarea> }
+        @case ('number') { <input [id]="pfx + f.key" type="number" inputmode="decimal" [attr.min]="f.min" [attr.max]="f.max" [step]="f.step || 'any'" [disabled]="ro(f)" [(ngModel)]="sc[f.key]" (ngModelChange)="emit()" /> }
+        @case ('formula') {
+          <div class="calc" [id]="pfx + f.key" title="Calculated automatically">
+            <app-icon name="calculator" />
+            <b>{{ sc[f.key] != null ? sc[f.key] : '–' }}</b>@if (f.unit && sc[f.key] != null) {<span>{{ f.unit }}</span>}
+          </div>
+        }
+        @case ('date') { <input [id]="pfx + f.key" type="date" [disabled]="ro(f)" [(ngModel)]="sc[f.key]" (ngModelChange)="emit()" /> }
+        @case ('time') { <input [id]="pfx + f.key" type="time" [disabled]="ro(f)" [(ngModel)]="sc[f.key]" (ngModelChange)="emit()" /> }
+        @case ('email') { <input [id]="pfx + f.key" type="email" [disabled]="ro(f)" [(ngModel)]="sc[f.key]" (ngModelChange)="emit()" /> }
+        @case ('phone') { <input [id]="pfx + f.key" type="tel" inputmode="tel" [disabled]="ro(f)" [(ngModel)]="sc[f.key]" (ngModelChange)="emit()" /> }
+        @case ('select') {
+          <select [id]="pfx + f.key" [disabled]="ro(f)" [(ngModel)]="sc[f.key]" (ngModelChange)="emit()">
+            <option [ngValue]="undefined">— Select —</option>
+            @for (o of f.options || []; track o) { <option [ngValue]="o">{{ o }}</option> }
+          </select>
+        }
+        @case ('radio') {
+          <div class="chips">
+            @for (o of f.options || []; track o) {
+              <button type="button" class="chip" [class.on]="sc[f.key] === o" [disabled]="ro(f)" (click)="set(sc, f.key, o)">{{ o }}</button>
+            }
+          </div>
+        }
+        @case ('yesno') {
+          <div class="chips">
+            @for (o of ['Yes', 'No']; track o) {
+              <button type="button" class="chip" [class.on]="sc[f.key] === o" [disabled]="ro(f)" (click)="set(sc, f.key, o)">{{ o }}</button>
+            }
+          </div>
+        }
+        @case ('checkbox') {
+          <div class="checks">
+            @for (o of f.options || []; track o) {
+              <label class="ck"><input type="checkbox" [disabled]="ro(f)" [checked]="(sc[f.key] || []).includes(o)" (change)="toggle(sc, f.key, o)" /> {{ o }}</label>
+            }
+          </div>
+        }
+        @case ('gps') {
+          <div class="gps">
+            <input type="number" step="any" placeholder="Latitude" [disabled]="ro(f)" [ngModel]="sc[f.key]?.lat" (ngModelChange)="gpsSet(sc, f.key, 'lat', $event)" />
+            <input type="number" step="any" placeholder="Longitude" [disabled]="ro(f)" [ngModel]="sc[f.key]?.lng" (ngModelChange)="gpsSet(sc, f.key, 'lng', $event)" />
+            @if (!ro(f)) { <button type="button" class="btn sm" (click)="gps(sc, f.key)" [disabled]="locating()"><app-icon name="pin" /> {{ locating() ? 'Locating…' : 'Capture' }}</button> }
+            @if (sc[f.key]?.lat) {
+              <a class="small" target="_blank" [href]="'https://www.google.com/maps?q=' + sc[f.key].lat + ',' + sc[f.key].lng">Map <app-icon name="external" /></a>
+              @if (sc[f.key]?.accuracy) { <small class="muted">±{{ sc[f.key].accuracy }} m</small> }
+            }
+          </div>
+        }
+        @case ('photo') {
+          <app-media-picker [value]="sc[f.key] || []" (valueChange)="set(sc, f.key, $event)" [readonly]="ro(f)" [multiple]="f.multiple !== false" />
+        }
+        @case ('interval_photo') {
+          <app-interval-photo [field]="f" [value]="sc[f.key]" [linkedLength]="linkedLength(f, cx)" [readonly]="ro(f)" (valueChange)="set(sc, f.key, $event)" />
+        }
+        @case ('file') {
+          <app-media-picker accept="*/*" [value]="sc[f.key] || []" (valueChange)="set(sc, f.key, $event)" [readonly]="ro(f)" [multiple]="!!f.multiple" [geotag]="false" />
+        }
+        @case ('signature') {
+          <app-signature-pad [value]="sc[f.key] || []" (valueChange)="set(sc, f.key, $event)" [readonly]="ro(f)" />
+        }
+        @case ('score') {
+          @let ls = scoreOf(f);
+          <div class="score-field">
+            @if (ls.input != null) {
+              <span class="score-pill big" [style.--s]="ls.score">{{ ls.score }}</span>
+              <span class="muted small">auto from {{ ls.input }}{{ f.scoring?.mode === 'ratio' ? '% achievement' : '' }}</span>
+            } @else {
+              <select [disabled]="readonly()" [ngModel]="sc[f.key]" (ngModelChange)="set(sc, f.key, $event === null ? null : +$event)">
+                <option [ngValue]="null">Enter values above or score manually</option>
+                @for (n of [0, 1, 2, 3, 4, 5]; track n) { <option [ngValue]="n">{{ n }}</option> }
+              </select>
+            }
+          </div>
+        }
+        @case ('table') {
+          <div class="tbl">
+            <table class="table compact">
+              <thead><tr><th>#</th>@for (c of f.columns || []; track c.key) { <th>{{ c.label }}</th> } @if (!readonly()) {<th></th>}</tr></thead>
+              <tbody>
+                @for (row of sc[f.key] || []; track $index; let r = $index) {
+                  <tr>
+                    <td>{{ r + 1 }}</td>
+                    @for (c of f.columns || []; track c.key) {
+                      <td>
+                        @if (c.type === 'select' || c.type === 'yesno') {
+                          <select [disabled]="readonly()" [(ngModel)]="row[c.key]" (ngModelChange)="emit()">
+                            <option [ngValue]="undefined"></option>
+                            @for (o of c.type === 'yesno' ? ['Yes', 'No'] : c.options || []; track o) { <option [ngValue]="o">{{ o }}</option> }
+                          </select>
+                        } @else {
+                          <input [type]="c.type === 'number' ? 'number' : 'text'" [disabled]="readonly()" [(ngModel)]="row[c.key]" (ngModelChange)="emit()" />
+                        }
+                      </td>
+                    }
+                    @if (!readonly()) { <td><button type="button" class="btn sm danger" (click)="delRow(sc, f.key, r)"><app-icon name="x" /></button></td> }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!readonly()) { <button type="button" class="btn sm" (click)="addRow(sc, f.key)"><app-icon name="plus" /> Add row</button> }
+        }
+        @default { <input [id]="pfx + f.key" type="text" [disabled]="ro(f)" [(ngModel)]="sc[f.key]" (ngModelChange)="emit()" /> }
+      }
+      @if (f.help) { <small class="help">{{ f.help }}</small> }
+    </div>
+    }
+  }
+</ng-template>

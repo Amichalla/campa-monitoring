@@ -1,0 +1,75 @@
+<app-portal-header homeLink="/login" />
+
+<main id="main" class="login-page">
+  <div class="wrap grid">
+    <section class="hero-col" aria-label="About the portal">
+      <app-ui-hero-carousel [intervalMs]="7000">
+        <ul class="features">
+          @for (f of features; track f.label) {
+            <li><span class="ic"><app-icon [name]="f.icon" [size]="22" /></span><b>{{ f.label }}</b><small>{{ f.sub }}</small></li>
+          }
+        </ul>
+      </app-ui-hero-carousel>
+    </section>
+
+    <section class="card login-card" aria-labelledby="login-h">
+      <header class="lc-head">
+        <span class="lock"><app-icon name="lock" [size]="20" /></span>
+        <div><h2 id="login-h">M&amp;E Login</h2><p>Access for Authorised Users Only</p></div>
+      </header>
+
+      <form (ngSubmit)="submit()" autocomplete="on" novalidate>
+        <div class="row">
+          <label for="as">Login As</label>
+          <app-ui-select inputId="as" [options]="typeOptions" placeholder="Select User Type" [clearable]="false"
+                         [ngModel]="loginAs()" (ngModelChange)="setType($event)" name="loginAs" />
+        </div>
+        <div class="row">
+          <label for="usr">Username</label>
+          <div class="inp"><app-icon name="user" [size]="16" />
+            <input id="usr" name="username" [(ngModel)]="username" required autocomplete="username" autocapitalize="none" spellcheck="false"
+                   [placeholder]="type()?.channel === 'parivesh' ? 'PARIVESH email / username' : 'Enter Username'" /></div>
+        </div>
+        <div class="row">
+          <label for="pwd">Password</label>
+          <div class="inp"><app-icon name="key" [size]="16" />
+            <input id="pwd" name="password" [type]="show() ? 'text' : 'password'" [(ngModel)]="password" required autocomplete="current-password" placeholder="Enter Password" />
+            <button type="button" class="eye" (click)="show.set(!show())" [attr.aria-label]="show() ? 'Hide password' : 'Show password'"><app-icon [name]="show() ? 'eye-off' : 'eye'" [size]="16" /></button>
+          </div>
+        </div>
+        <div class="row">
+          <label for="cap">Captcha</label>
+          <div class="cap">
+            <div class="cap-line">
+              <span class="cap-img">
+                @if (captchaImg()) { <img [src]="captchaImg()" alt="Captcha - type the characters shown" /> } @else { <span class="muted small">Loading...</span> }
+              </span>
+              <button type="button" class="reload" (click)="loadCaptcha()"><app-icon name="refresh" [size]="15" /> Reload</button>
+            </div>
+            <div class="inp"><app-icon name="shield" [size]="16" />
+              <input id="cap" name="captcha" [(ngModel)]="captcha" required maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter Captcha" /></div>
+          </div>
+        </div>
+
+        @if (error()) { <div class="alert err" role="alert"><app-icon name="x-circle" [size]="16" /> {{ error() }}</div> }
+
+        <button class="submit" type="submit" [disabled]="!canSubmit()">
+          @if (busy()) { <span class="spin" aria-hidden="true"></span> Signing in... } @else { Login <app-icon name="arrow-right" [size]="18" /> }
+        </button>
+        <button type="button" class="forgot" (click)="forgot.set(!forgot())" [attr.aria-expanded]="forgot()">Forgot Password?</button>
+        @if (forgot()) {
+          <p class="note" role="note"><app-icon name="info" [size]="14" />
+            @if (type()?.channel === 'tpme') { TPM&amp;E and administrator credentials are issued by National CAMPA. Contact the CAMPA IT cell to reset your password. }
+            @else { PARIVESH passwords are managed on <a href="https://parivesh.nic.in" target="_blank" rel="noopener">parivesh.nic.in</a>. Reset it there and sign in again. }
+          </p>
+        }
+      </form>
+
+      @if (type()) {
+        <p class="channel"><app-icon [name]="type()!.channel === 'parivesh' ? 'landmark' : 'hard-hat'" [size]="14" />
+          {{ type()!.channel === 'parivesh' ? 'Signing in through PARIVESH single sign-on' : 'Signing in with CAMPA-issued credentials' }}</p>
+      }
+    </section>
+  </div>
+</main>
+<app-gov-footer />

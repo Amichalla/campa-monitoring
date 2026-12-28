@@ -1,0 +1,27 @@
+@if (label()) {
+  <span class="ui-label">{{ label() }}</span>
+}
+<label
+  class="drop"
+  [class.over]="dragging()"
+  [class.disabled]="disabled()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="dragging.set(false)"
+  (drop)="onDrop($event)"
+>
+  <input
+    #picker
+    type="file"
+    [accept]="accept()"
+    [multiple]="multiple()"
+    [disabled]="disabled()"
+    [attr.capture]="capture()"
+    (change)="onPick(picker)"
+  />
+  <span class="ic"><app-icon name="cloud-upload" [size]="28" /></span>
+  <span class="t"><b>Drag &amp; drop</b> or <u>browse</u> {{ multiple() ? 'files' : 'a file' }}</span>
+  <small>{{ hint() || ((accept() || 'Any file') + ' · max ' + maxSizeMb() + ' MB') }}</small>
+</label>
+@for (e of errors(); track $index) {
+  <span class="ui-error" role="alert">{{ e }}</span>
+}

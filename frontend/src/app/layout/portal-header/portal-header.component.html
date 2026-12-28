@@ -1,0 +1,30 @@
+<div class="gov-bar no-print">
+  <div class="wrap">
+    <span class="gov-l">
+      <b>{{ 'Government of India' | t }}</b><span class="bar hide-sm">|</span><span class="hide-sm">{{ 'Ministry of Environment, Forest and Climate Change' | t }}</span>
+    </span>
+    <span class="gov-r">
+      <span class="fonts" role="group" aria-label="Text size">
+        <button type="button" [class.on]="font() === 'sm'" (click)="setFont('sm')" aria-label="Decrease text size">A-</button>
+        <button type="button" [class.on]="font() === 'md'" (click)="setFont('md')" aria-label="Normal text size">A</button>
+        <button type="button" [class.on]="font() === 'lg'" (click)="setFont('lg')" aria-label="Increase text size">A+</button>
+      </span>
+      <app-language-select />
+      <ng-content select="[govRight]" />
+    </span>
+  </div>
+</div>
+<header class="portal-head">
+  <div class="wrap">
+    <a class="brand" [routerLink]="homeLink()" aria-label="CAMPA M&E Portal home">
+      <img class="logo" src="assets/logos/campa-logo.png" alt="National CAMPA" />
+    </a>
+    <div class="title">
+      <img class="emblem" src="assets/logos/emblem.png" alt="National Emblem of India" />
+      <h1>{{ 'CAMPA - Monitoring & Evaluation Portal' | t }}</h1>
+      <p>{{ 'Compensatory Afforestation Fund Management and Planning Authority' | t }}</p>
+    </div>
+    <div class="tagline"><app-icon name="leaf" [size]="22" /><span><b>{{ 'Greener Forests' | t }}</b><small>{{ 'Stronger Tomorrow' | t }}</small></span></div>
+    <ng-content select="[headAction]" />
+  </div>
+</header>

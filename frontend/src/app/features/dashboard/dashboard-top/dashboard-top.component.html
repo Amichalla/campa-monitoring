@@ -1,0 +1,17 @@
+<div class="top">
+  <app-ui-hero-carousel class="hero" [slides]="slides()" />
+  <div class="side">
+    <!-- KPI stat cards hidden for now
+    <div class="stats" [class.five]="(stats()?.length ?? skeletons()) === 5">
+      @if (stats()) {
+        @for (c of cards(); track c.key) {
+          <app-ui-stat-card [icon]="c.icon" [value]="c.display" [label]="c.label" [tone]="c.tone" [link]="c.link" />
+        }
+      } @else {
+        @for (i of placeholders(); track i) { <app-ui-stat-card [loading]="true" label="Loading" /> }
+      }
+    </div>
+    -->
+    <ng-content />
+  </div>
+</div>

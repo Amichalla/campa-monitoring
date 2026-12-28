@@ -1,0 +1,32 @@
+<div class="ui-field" [class.ui-invalid]="!!errorText">
+  @if (label()) {
+    <label class="ui-label" [for]="inputId()">{{ label() }}@if (isRequired) {<span class="req" aria-hidden="true">*</span>}</label>
+  }
+  <textarea
+    #ta
+    class="ui-box"
+    [id]="inputId()"
+    [rows]="rows()"
+    [value]="value()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [readOnly]="readonly()"
+    [attr.maxlength]="maxlength()"
+    [attr.aria-invalid]="!!errorText"
+    [attr.aria-required]="isRequired"
+    (input)="onInput(ta)"
+    (blur)="markTouched()"
+  ></textarea>
+  <div class="foot">
+    @if (errorText) {
+      <span class="ui-error" role="alert">{{ errorText }}</span>
+    } @else if (hint()) {
+      <span class="ui-hint">{{ hint() }}</span>
+    } @else {
+      <span></span>
+    }
+    @if (maxlength()) {
+      <span class="count" [class.near]="count() > maxlength()! * 0.9">{{ count() }}/{{ maxlength() }}</span>
+    }
+  </div>
+</div>

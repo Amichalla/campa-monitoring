@@ -1,0 +1,42 @@
+<div class="page-head">
+  @if (approvedOnly) {
+    <div><h2>Monitored Activities</h2><p class="muted">Activity log-frame forms filled at the site by field enumerators and approved by their TPM&amp;E team lead.
+      @if (auth.has('STATE_REVIEWER')) { <br /><b>Showing your State/UT only.</b> } @else if (auth.has('DFO')) { <br /><b>Showing your division only.</b> }</p></div>
+  } @else {
+  <div><h2>Site Inspections</h2><p class="muted">Activity-wise field verification with geo-tagged evidence and automatic M&amp;E scoring.
+    @if (!auth.isTpme()) { <br /><b>Showing only inspections approved by the TPM&amp;E team lead / facilitator.</b> }</p></div>
+  }
+  <div class="actions">
+    <button class="btn" (click)="xlsx()"><app-icon name="excel" /> Full Excel (with answers)</button>
+    @if (auth.has('FACILITATOR', 'TEAM_LEAD')) { <a class="btn" routerLink="/works"><app-icon name="trees" /> Pick APO works</a> <a class="btn primary" routerLink="/inspections/new"><app-icon name="plus" /> New / Assign</a> }
+  </div>
+</div>
+<div class="filters card">
+  @if (!approvedOnly) {
+  <div class="status-tabs" role="tablist" aria-label="Status">
+    @for (s of statuses; track s) {
+      <button role="tab" [attr.aria-selected]="status() === s" [class.on]="status() === s" (click)="setStatus(s)">{{ s || 'ALL' }} @if (counts()[s || 'ALL']) {<small>{{ counts()[s || 'ALL'] }}</small>}</button>
+    }
+  </div>
+  }
+  <div class="fgrid">
+    @for (f of filters; track f.key) {
+      @let opts = options()[f.key];
+      <label class="fld" [class.on]="!!sel()[f.key]">
+        <span>{{ f.label }}</span>
+        <select [ngModel]="sel()[f.key] || ''" (ngModelChange)="set(f.key, $event)" [disabled]="loading() || (!opts.length && !sel()[f.key])" [attr.aria-label]="f.label">
+          <option value="">{{ f.all }} ({{ opts.length }})</option>
+          @for (o of opts; track o.value) { <option [value]="o.value">{{ o.value }} · {{ o.count }}</option> }
+        </select>
+      </label>
+    }
+  </div>
+  <div class="fbar">
+    <span class="muted small"><app-icon name="filter" [size]="13" /> Options update automatically from the current inspections - only values that exist are listed.</span>
+    @if (active()) { <button class="btn sm ghost" (click)="reset()"><app-icon name="x" [size]="13" /> Clear {{ active() }} filter{{ active() > 1 ? 's' : '' }}</button> }
+  </div>
+</div>
+<div class="card">
+  <app-data-table title="Site inspections" [columns]="cols" [rows]="list()" [clickable]="true" (rowClick)="open($event)"
+    [pivot]="{ rows: ['sub'], cols: ['status'], values: [{ key: 'code', fn: 'count' }, { key: 'score', fn: 'average' }] }" />
+</div>

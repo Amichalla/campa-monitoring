@@ -1,0 +1,23 @@
+@use 'abstracts' as *;
+
+:host { display: grid; gap: space(4); }
+
+.info {
+  display: grid;
+  gap: space(3);
+  grid-template-columns: 1fr;
+  @include up(md) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  article { border-radius: $radius; padding: space(3) space(4); font-size: .88rem; border: 1px solid var(--line); }
+  h3 { @include flex(center, flex-start, .5rem); margin: 0 0 .4rem; font-size: 1rem; }
+  p { margin: .25rem 0 0; }
+  .b { @include flex-center; width: 28px; height: 28px; border-radius: 50%; color: #fff; }
+}
+.key { background: var(--stat-card); .b { background: var(--brand); } }
+.guide { background: color('info-bg'); .b { background: var(--guidance); } h3 { color: var(--guidance); } }
+:host-context(html[data-theme='dark']) .guide { background: var(--info-bg); h3 { color: #9cc9e6; } }
+.warn { @include flex(center, flex-start, .35rem); color: var(--warn); font-weight: 600; }
+.scroll { overflow-x: auto; @include scrollbar; }
+.c { text-align: center; }
+.d { display: block; }
+.sn { width: 70px; text-align: center; }
+a:not(.btn) { color: var(--link); }

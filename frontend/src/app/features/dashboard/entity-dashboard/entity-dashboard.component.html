@@ -1,0 +1,95 @@
+<app-ui-page-banner heading="TPM&E Entity Dashboard" subtitle="Monitoring and Evaluation of CAMPA Works" icon="bars" />
+
+@if (error()) { <div class="alert err">{{ error() }} <button class="link" (click)="load()">Retry</button></div> }
+
+<app-dashboard-top [stats]="data()?.stats ?? null" [slides]="slides" [skeletons]="5" [links]="{ packages: '/packages' }">
+  <div class="info">
+    <article class="key">
+      <h3><span class="b"><app-icon name="key" [size]="16" /></span> Key Information</h3>
+      <p>Use the dashboard to view allotted sites, update their status and submit reports for the assigned packages.</p>
+      @if (awaitingInitiation().length) {
+        <p class="warn"><app-icon name="warning" [size]="15" /> {{ awaitingInitiation().length }} package(s) awaiting initiation - locations are revealed only after initiation.</p>
+      }
+    </article>
+    <article class="guide">
+      <h3><span class="b"><app-icon name="info" [size]="16" /></span> Quick Guidance</h3>
+      <p>Once the action is marked as Active, relevant forms will be available to fill the progress of works. Mark a site
+        <b>Unable to Visit</b> only with a reason and evidence - the declaration is final.</p>
+    </article>
+  </div>
+</app-dashboard-top>
+
+<app-ui-panel heading="Approved Sites and Work Status" icon="file-text" [flush]="true">
+  <div class="scroll">
+    <table class="table">
+      <thead>
+        <tr><th rowspan="2">Financial Year</th><th rowspan="2">Approved Sites</th><th rowspan="2">Status</th><th colspan="2" class="c">Report &amp; Status</th><th rowspan="2" class="c">Action</th></tr>
+        <tr><th class="c">Half Yearly</th><th class="c">Annual</th></tr>
+      </thead>
+      <tbody>
+        @for (p of data()?.packages ?? []; track p.id) {
+          <tr>
+            <td>{{ p.cycle }}</td>
+            <td><a [routerLink]="['/packages', p.id]">{{ p.stateName }} - Package {{ p.packageNo }}</a>
+              <small class="muted d">{{ p.locationsRevealed ? p.siteCount + ' sites, ' + p.divisionCount + ' divisions' : p.siteCount + ' sites assigned' }}</small></td>
+            <td><app-ui-status-pill [status]="p.status" [text]="p.statusLabel" /></td>
+            @for (k of ['mid', 'final']; track k) {
+              <td class="c">
+                @if (canUpload(p, $any(k))) {
+                  <a class="btn sm primary" [routerLink]="['/packages', p.id]" fragment="reports">Submit Report</a>
+                } @else if (hasReport(p, $any(k))) {
+                  <a class="btn sm" [routerLink]="['/packages', p.id]" fragment="reports">View Report</a>
+                } @else if (k === 'mid' && p.actions.includes('FIELD_WORK')) {
+                  <a class="btn sm primary" [routerLink]="['/packages', p.id]">Submit Form</a>
+                } @else { <span class="muted">-</span> }
+              </td>
+            }
+            <td class="c">
+              @if (p.actions.includes('INITIATE')) {
+                <a class="btn sm primary" [routerLink]="['/packages', p.id]"><app-icon name="rocket" [size]="14" /> Initiate</a>
+              } @else {
+                <a class="btn sm" [routerLink]="['/packages', p.id]">{{ p.readOnly ? 'View' : 'View / Update' }}</a>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6"><app-ui-empty-state icon="package" heading="No packages assigned yet" message="National CAMPA assigns packages automatically on the scheduled selection date." /></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</app-ui-panel>
+
+@if (openSites().length) {
+  <app-ui-panel heading="Sites awaiting field data" [subtitle]="openSites().length + ' site(s) not yet completed'" icon="map-pinned" [flush]="true">
+    <div class="scroll">
+      <table class="table compact">
+        <thead><tr><th>Package</th><th>Division</th><th>Activity</th><th>Work</th><th>Status</th><th class="c">Action</th></tr></thead>
+        <tbody>
+          @for (s of openSites().slice(0, 12); track s.site.id) {
+            <tr>
+              <td>{{ s.packageLabel }}</td>
+              <td>{{ s.site.divisionName || '-' }}</td>
+              <td>{{ s.site.activityName || s.site.logframeCode || '-' }}</td>
+              <td>{{ s.site.workCode || s.site.workId }}</td>
+              <td><app-ui-status-pill [status]="s.site.status" /></td>
+              <td class="c"><button class="btn sm primary" [disabled]="opening() === s.site.id" (click)="openForm(s)">
+                <app-icon name="clipboard-check" [size]="14" /> {{ s.site.inspectionId ? 'Continue Form' : 'Submit Form' }}</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </app-ui-panel>
+}
+
+<app-ui-panel heading="Resources" icon="folder" [flush]="true">
+  <table class="table compact">
+    <thead><tr><th class="sn">S.No.</th><th>Documents</th><th>Links</th></tr></thead>
+    <tbody>
+      <tr><td class="sn">1</td><td>Scope of work &amp; assigned packages</td><td><a routerLink="/packages">Monitoring packages</a></td></tr>
+      <tr><td class="sn">2</td><td>M&amp;E resources</td><td><a routerLink="/activities">CAMPA activities &amp; log frames</a></td></tr>
+      @if (holder()) { <tr><td class="sn">3</td><td>Team management</td><td><a routerLink="/users">Team leads &amp; field enumerators</a></td></tr> }
+    </tbody>
+  </table>
+</app-ui-panel>

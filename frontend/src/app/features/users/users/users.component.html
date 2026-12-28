@@ -1,0 +1,113 @@
+<div class="page-head">
+  <div><h2>Team & Users</h2>
+    <p class="muted">@switch (auth.role()) {
+      @case ('FACILITATOR') { Create your own Team Leads and Field Enumerators State/UT-wise, promote a Field Enumerator to Team Lead, and place Field Enumerators under a Team Lead of the same State/UT. }
+      @case ('STATE_REVIEWER') { Create DFO / implementing agency accounts for your State. }
+      @default { National creates Facilitators (TPM&E agencies) and all other portal users. }
+    }</p></div>
+  @if (creatable().length) { <button class="btn primary" (click)="startCreate()"><app-icon name="plus" /> Create user</button> }
+</div>
+
+@if (form()) {
+  <div class="card">
+    <h3>Create user</h3>
+    <div class="grid-form">
+      <label>Role *<select [(ngModel)]="f.role" (ngModelChange)="f.teamLeadId = null">
+        @for (r of creatable(); track r.value) { <option [ngValue]="r.value">{{ r.label }}</option> }</select></label>
+      <label>Full name *<input [(ngModel)]="f.fullName" /></label>
+      <label>Username *<input [(ngModel)]="f.username" autocapitalize="none" /></label>
+      <label>Password * <small>(min 8)</small><input [(ngModel)]="f.password" type="text" /></label>
+      <label>Email{{ needsKyc() ? ' *' : '' }}<input [(ngModel)]="f.email" type="email" /></label>
+      <label>Mobile (WhatsApp){{ needsKyc() ? ' *' : '' }}<input [(ngModel)]="f.mobile" type="tel" /></label>
+      @if (isTeamRole(f.role)) {
+        <label>Aadhaar number{{ needsKyc() ? ' *' : '' }} <small>(stored masked)</small><input [(ngModel)]="f.aadhaar" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="12 digits" /></label>
+        <label>Photograph{{ needsKyc() ? ' *' : '' }}
+          <input type="file" accept="image/*" capture="user" (change)="uploadPhoto($any($event.target).files)" />
+          @if (f.photoId) { <small class="ok"><app-icon name="check-circle" [size]="13" /> {{ f.photoName || 'Photo uploaded' }}</small> }
+        </label>
+      }
+      <label>Designation<input [(ngModel)]="f.designation" /></label>
+      <label>Organisation / Agency<input [(ngModel)]="f.organisation" /></label>
+      @if (auth.role() !== 'STATE_REVIEWER') {
+        <label>State / UT{{ isTeamRole(f.role) ? ' *' : '' }}<select [(ngModel)]="f.stateName" (ngModelChange)="f.teamLeadId = null"><option [ngValue]="null">—</option>@for (s of states; track s) { <option [ngValue]="s">{{ s }}</option> }</select></label>
+      }
+      <label>Division<input [(ngModel)]="f.divisionName" /></label>
+      @if (auth.has('NATIONAL_ADMIN') && (f.role === 'TEAM_LEAD' || f.role === 'GROUND_WORKER')) {
+        <label>Facilitator *<select [(ngModel)]="f.facilitatorId" (ngModelChange)="f.teamLeadId = null">
+          <option [ngValue]="null">— Select —</option>
+          @for (x of facilitators(); track x.id) { <option [ngValue]="x.id">{{ x.fullName }} ({{ x.organisation || x.username }})</option> }</select></label>
+      }
+      @if (f.role === 'GROUND_WORKER') {
+        <label>Team Lead <small>(same State / UT)</small><select [(ngModel)]="f.teamLeadId" [disabled]="!f.stateName"><option [ngValue]="null">— Not assigned —</option>
+          @for (x of teamLeadsFor(f.facilitatorId, f.stateName); track x.id) { <option [ngValue]="x.id">{{ x.fullName }}</option> }</select></label>
+      }
+    </div>
+    <div class="row-actions">
+      <button class="btn primary" (click)="create()" [disabled]="busy()">Create</button>
+      <button class="btn" (click)="form.set(false)">Cancel</button>
+    </div>
+  </div>
+}
+
+@if (auth.has('FACILITATOR', 'NATIONAL_ADMIN') && teamTree().length) {
+  <div class="card">
+    <h3>Team hierarchy</h3>
+    <div class="tree">
+      @for (t of teamTree(); track t.fac.id) {
+        <div class="fac">
+          <div class="node fac-n"><app-icon name="building" /> <b>{{ t.fac.fullName }}</b> <small>Facilitator · {{ t.fac.organisation }}</small></div>
+          <div class="kids">
+            @for (s of t.states; track s.state) {
+              <div class="node st-n"><app-icon name="map" /> <b>{{ s.state }}</b> <small>{{ s.tls.length }} team lead(s) · {{ s.free.length + gwCount(s.tls) }} field enumerator(s)</small></div>
+              <div class="kids">
+                @for (tl of s.tls; track tl.u.id) {
+                  <div class="node tl-n"><app-icon name="star" /> <b>{{ tl.u.fullName }}</b> <small>Team Lead · {{ tl.gws.length }} field enumerator(s)</small></div>
+                  <div class="kids">
+                    @for (g of tl.gws; track g.id) { <div class="node gw-n"><app-icon name="hard-hat" /> {{ g.fullName }}</div> }
+                  </div>
+                }
+                @if (s.free.length) {
+                  <div class="node free">Unassigned field enumerators</div>
+                  <div class="kids">@for (g of s.free; track g.id) { <div class="node gw-n"><app-icon name="hard-hat" /> {{ g.fullName }}</div> }</div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<div class="card">
+  <app-data-table title="Users" [columns]="cols" [rows]="users()" [pivot]="{ rows: ['roleLabel'], cols: ['stateName'], values: [{ key: 'username', fn: 'count' }] }">
+    <ng-template #actions let-u>
+      @if (canManage(u)) {
+        @if ((u.role === 'GROUND_WORKER' || u.role === 'TEAM_LEAD') && auth.has('FACILITATOR', 'NATIONAL_ADMIN')) {
+          <select class="tl-sel" [ngModel]="u.stateName ?? null" (ngModelChange)="setState(u, $event)" title="State / UT">
+            <option [ngValue]="null" disabled>State / UT…</option>
+            @for (s of states; track s) { <option [ngValue]="s">{{ s }}</option> }
+          </select>
+        }
+        @if (u.role === 'GROUND_WORKER') {
+          <button class="btn sm" (click)="setRole(u, 'TEAM_LEAD')" title="Promote to Team Lead"><app-icon name="arrow-up" /> Make TL</button>
+          <select class="tl-sel" [ngModel]="u.teamLeadId ?? null" (ngModelChange)="assignTl(u, $event)" title="Assign team lead (same State / UT)">
+            <option [ngValue]="null">No TL</option>
+            @for (x of teamLeadsFor(u.facilitatorId, u.stateName); track x.id) { <option [ngValue]="x.id">TL: {{ x.fullName }}</option> }
+          </select>
+        }
+        @if (u.role === 'TEAM_LEAD') { <button class="btn sm" (click)="setRole(u, 'GROUND_WORKER')"><app-icon name="arrow-down" /> Make Field Enumerator</button> }
+        <button class="btn sm" (click)="toggleActive(u)" [title]="u.blockedReason ? 'Blocked: ' + u.blockedReason : ''">{{ u.active ? (u.role === 'GROUND_WORKER' ? 'Block' : 'Disable') : (u.role === 'GROUND_WORKER' ? 'Re-enable' : 'Enable') }}</button>
+        <button class="btn sm" (click)="resetPw(u)" title="Reset password"><app-icon name="key" /></button>
+        @if (canDelete(u)) { <button class="btn sm danger" (click)="remove(u)" title="Delete user"><app-icon name="trash" /></button> }
+      }
+    </ng-template>
+  </app-data-table>
+</div>
+
+@if (auth.has('NATIONAL_ADMIN', 'CEO', 'FACILITATOR', 'TEAM_LEAD')) {
+  <div class="card">
+    <app-data-table title="Registered devices" [columns]="deviceCols" [rows]="devices()" emptyText="No device yet - a device is registered (by its UUID) the first time an inspection form is saved from it."
+      [pivot]="{ rows: ['facilitatorName'], cols: ['stateName'], values: [{ key: 'deviceUuid', fn: 'count' }] }" />
+  </div>
+}

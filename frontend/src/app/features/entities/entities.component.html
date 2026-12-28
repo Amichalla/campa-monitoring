@@ -1,0 +1,109 @@
+<app-ui-page-banner heading="Monitoring Entities" subtitle="Agencies engaged by the State/UT for third-party monitoring. The State/UT adds the entity, then records the contract under Entity Assignments." icon="office">
+  @if (canAdd()) {
+    <button class="btn sm primary" (click)="create()"><app-icon name="plus" [size]="16" /> Add Monitoring Entity</button>
+  }
+</app-ui-page-banner>
+
+@if (error()) {
+  <div class="alert err">{{ error() }} <button class="link" (click)="load()">Retry</button></div>
+}
+
+<div class="toolbar">
+  <input class="search" type="search" placeholder="Search by name, type, contact or email" [ngModel]="q()" (ngModelChange)="q.set($event)" aria-label="Search Monitoring Entities" />
+  <small class="muted">{{ filtered().length }} of {{ rows()?.length ?? 0 }}</small>
+</div>
+
+<app-ui-panel [flush]="true">
+  <div class="scroll">
+    <table class="table">
+      <thead>
+        <tr><th>Monitoring Entity</th><th>Type</th><th>Contact</th><th>Assignments</th><th>Status</th><th>Last status change</th><th></th></tr>
+      </thead>
+      <tbody>
+        @if (rows() === null) {
+          <tr><td colspan="7"><div class="page-loading"></div></td></tr>
+        }
+        @for (e of filtered(); track e.id) {
+          <tr>
+            <td>
+              <b>{{ e.name }}</b>
+              <small class="muted d">Added by {{ e.createdByStateName || 'National Authority' }}</small>
+              @if (e.registrationNo || e.panNo) { <small class="muted d">{{ e.registrationNo }} {{ e.panNo ? 'PAN ' + e.panNo : '' }}</small> }
+            </td>
+            <td>{{ e.entityType || '-' }}</td>
+            <td>
+              {{ e.contactPerson || '-' }}
+              @if (e.email) { <small class="muted d">{{ e.email }}</small> }
+              @if (e.mobile) { <small class="muted d">{{ e.mobile }}</small> }
+            </td>
+            <td>{{ e.activeAssignments }} active / {{ e.totalAssignments }}</td>
+            <td><app-ui-status-pill [status]="e.status" /></td>
+            <td>
+              @if (e.statusChangedAt) {
+                {{ e.statusChangedAt | date: 'dd MMM y' }} <small class="muted d">{{ e.statusChangedByName }}: {{ e.statusReason }}</small>
+                @if (e.approvalLetterId) { <a class="d" [href]="auth.fileUrl(e.approvalLetterId)" target="_blank" rel="noopener">Approval letter</a> }
+                @for (d of e.documentIds; track d; let i = $index) { <a class="d" [href]="auth.fileUrl(d)" target="_blank" rel="noopener">Document {{ i + 1 }}</a> }
+              } @else { - }
+            </td>
+            <td class="act">
+              @if (canEdit(e)) {
+                <button class="btn sm" [disabled]="busy()" (click)="edit(e)"><app-icon name="edit" [size]="14" /> Edit</button>
+              }
+              @if (canOversee()) {
+                <button class="btn sm" [class.danger]="e.status === 'ENABLED'" [class.primary]="e.status !== 'ENABLED'" [disabled]="busy()" (click)="openStatus(e)">
+                  <app-icon [name]="e.status === 'ENABLED' ? 'ban' : 'check-circle'" [size]="14" /> {{ e.status === 'ENABLED' ? 'Disable' : 'Enable' }}
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          @if (rows() !== null) {
+            <tr><td colspan="7"><app-ui-empty-state icon="office" heading="No Monitoring Entities" [message]="canAdd() ? 'Add the Monitoring Entity your State/UT has engaged.' : 'No State/UT has added a Monitoring Entity yet.'" /></td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</app-ui-panel>
+
+<app-ui-modal [open]="editing()" [heading]="form.id ? 'Edit Monitoring Entity' : 'Add Monitoring Entity'" icon="office" size="lg" (closed)="editing.set(false)">
+  <div class="grid">
+    <app-ui-input class="full" label="Name of the Monitoring Entity" [required]="true" [(ngModel)]="form.name" />
+    <app-ui-select label="Type of entity" [options]="typeOptions" placeholder="Select type" [(ngModel)]="form.entityType" />
+    <app-ui-input label="Registration number" [(ngModel)]="form.registrationNo" />
+    <app-ui-input label="PAN" [(ngModel)]="form.panNo" />
+    <app-ui-input label="GST number" [(ngModel)]="form.gstNo" />
+    <app-ui-input label="Contact person" [(ngModel)]="form.contactPerson" />
+    <app-ui-input label="Email" type="email" [(ngModel)]="form.email" />
+    <app-ui-input label="Mobile" type="tel" [(ngModel)]="form.mobile" />
+    <app-ui-input label="Website" [(ngModel)]="form.website" />
+    <app-ui-textarea class="full" label="Address" [rows]="2" [(ngModel)]="form.address" />
+  </div>
+  @if (formError(); as e) { <p class="muted small">{{ e }}</p> }
+  <div modalFooter>
+    <button class="btn" (click)="editing.set(false)">Cancel</button>
+    <button class="btn primary" [disabled]="busy() || !!formError()" (click)="save()"><app-icon name="save" [size]="15" /> Save</button>
+  </div>
+</app-ui-modal>
+
+@if (statusFor(); as e) {
+  <app-ui-modal [open]="true" [heading]="(target(e) === 'DISABLED' ? 'Disable ' : 'Enable ') + e.name" icon="shield" (closed)="statusFor.set(null)">
+    @if (target(e) === 'DISABLED') {
+      <div class="alert warn">All active State/UT assignments of this entity will be suspended and its users will lose access until it is enabled again.</div>
+    }
+    <app-ui-textarea label="Reason" [required]="true" [rows]="3" [(ngModel)]="statusReason" />
+    <app-ui-file-upload label="Approval letter" accept="application/pdf,image/*" [maxSizeMb]="20" hint="Signed approval letter (PDF or image)" (files)="uploadLetter($event)" />
+    @if (approvalLetter(); as l) { <p class="small"><app-icon name="file-check" [size]="14" /> {{ l.name }}</p> }
+    <app-ui-file-upload label="Supporting documents (optional)" accept="application/pdf,image/*" [multiple]="true" [maxSizeMb]="20" (files)="uploadDocs($event)" />
+    @for (d of documents(); track d.id) {
+      <p class="small"><app-icon name="file" [size]="14" /> {{ d.name }} <button class="link" (click)="removeDoc(d.id)">Remove</button></p>
+    }
+    @if (statusError(); as err) { <p class="muted small">{{ err }}</p> }
+    <div modalFooter>
+      <button class="btn" (click)="statusFor.set(null)">Cancel</button>
+      <button class="btn" [class.danger]="target(e) === 'DISABLED'" [class.primary]="target(e) !== 'DISABLED'" [disabled]="busy() || !!statusError()" (click)="applyStatus()">
+        {{ target(e) === 'DISABLED' ? 'Disable entity' : 'Enable entity' }}
+      </button>
+    </div>
+  </app-ui-modal>
+}

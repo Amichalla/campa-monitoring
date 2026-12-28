@@ -1,0 +1,122 @@
+<app-ui-page-banner [heading]="'KML Overlaps' | t" icon="layers"
+  [subtitle]="'Activity-wise APO KML boundaries (PARIVESH) that overlap the boundary of another work. Open any KML to see the map, overlaps and land use (railway, roads, schools, settlements…).' | t">
+  <button class="btn sm" type="button" (click)="export('excel')"><app-icon name="excel" /> Excel</button>
+  <button class="btn sm" type="button" (click)="export('pdf')"><app-icon name="pdf" /> PDF</button>
+  <button class="btn sm" type="button" (click)="print()"><app-icon name="print" /> {{ 'Print' | t }}</button>
+</app-ui-page-banner>
+
+<section class="card filters no-print" aria-label="Filters">
+  <div class="fgrid">
+    <app-ui-select [label]="'State/UT' | t" [placeholder]="'All' | t" [options]="stateOpts()" [ngModel]="stateId()" (ngModelChange)="setState($event)" />
+    <app-ui-select [label]="'Division' | t" [placeholder]="'All' | t" [options]="divOpts()" [ngModel]="divId()" (ngModelChange)="setFilter(divId, $event)" />
+    <app-ui-select [label]="'Financial year' | t" [placeholder]="'All' | t" [options]="yearOpts()" [ngModel]="finYear()" (ngModelChange)="setFilter(finYear, $event)" />
+    <label class="tgl">
+      <input type="checkbox" [ngModel]="otherWorks()" (ngModelChange)="setFilter(otherWorks, $event)" />
+      <span>{{ 'Only overlaps with other APO works' | t }}<small>{{ 'Hide the same site KML repeated for activities of one work' | t }}</small></span>
+    </label>
+    <button class="btn sm reset" type="button" (click)="reset()"><app-icon name="reset" /> {{ 'Reset' | t }}</button>
+  </div>
+</section>
+
+@if (error()) { <div class="alert err" role="alert">{{ error() }}</div> }
+
+@if (summary(); as s) {
+  <div class="kpis" [class.dim]="loading()">
+    <div class="kpi"><div class="lbl">{{ 'KML boundaries indexed' | t }}</div><div class="val">{{ s.kmls | number }}</div>
+      <div class="sub">{{ s.states.length }} {{ 'State/UT' | t }} · {{ s.divisions.length }} {{ 'divisions' | t }}</div></div>
+    <div class="kpi lo"><div class="lbl">{{ 'Overlapping KMLs' | t }}</div><div class="val">{{ s.overlapping | number }}</div>
+      <div class="sub">{{ s.kmls ? (s.overlapping * 100 / s.kmls | number: '1.0-1') : 0 }}% {{ 'of indexed' | t }}</div></div>
+    <div class="kpi mid"><div class="lbl">{{ 'Same boundary' | t }}</div><div class="val">{{ s.sameBoundary | number }}</div>
+      <div class="sub">{{ s.pairs | number }} {{ 'overlapping pairs' | t }}</div></div>
+    <div class="kpi"><div class="lbl">{{ 'Common area' | t }}</div><div class="val">{{ s.overlapHa | number: '1.0-0' }} ha</div>
+      <div class="sub">{{ 'Index built' | t }} {{ s.builtAt | date: 'dd MMM, HH:mm' }}</div></div>
+  </div>
+
+  <section class="card acts" [class.dim]="loading()">
+    <div class="head">
+      <h3><app-icon name="sprout" /> {{ 'Activity-wise overlaps' | t }}</h3>
+      <button type="button" class="btn sm" [class.primary]="activity() === ''" (click)="pick(null)"><app-icon name="list" /> {{ 'All overlapping KMLs' | t }}</button>
+    </div>
+    <div class="grid">
+      @for (a of s.activities; track a.activity) {
+        <button type="button" class="act" [class.on]="activity() === a.activity" [class.none]="!a.overlapping" (click)="pick(a)" [disabled]="!a.overlapping">
+          <span class="name">{{ a.activity }}</span>
+          <span class="nums"><b>{{ a.overlapping }}</b> / {{ a.kmls }} {{ 'KMLs overlap' | t }}<i>{{ a.overlappingPct }}%</i></span>
+          <span class="bar"><i [style.width.%]="a.overlapping * 100 / maxOverlapping()"></i></span>
+          <span class="tags">
+            @if (a.sameBoundary) { <em class="k-same">{{ a.sameBoundary }} same</em> }
+            @if (a.partial) { <em class="k-partial">{{ a.partial }} partial</em> }
+            @if (a.containsOrWithin) { <em class="k-cw">{{ a.containsOrWithin }} contains/within</em> }
+            @if (a.overlapHa) { <em>{{ a.overlapHa | number: '1.0-2' }} ha common</em> }
+          </span>
+        </button>
+      } @empty {
+        <p class="muted">{{ 'No KML boundaries indexed for this filter yet. Open the KML of a work (or ask National admin to index the State) to build the index.' | t }}</p>
+      }
+    </div>
+  </section>
+} @else if (loading()) {
+  <p class="muted"><app-icon name="refresh" class="spin" /> {{ 'Checking every indexed KML boundary against the others…' | t }}</p>
+}
+
+@if (activity() !== null) {
+  <section class="card list" #list>
+    <div class="head">
+      <h3><app-icon name="layers" /> {{ activity() || ('All activities' | t) }}
+        @if (rows(); as r) { <small class="muted">· {{ r.total }} {{ 'overlapping KMLs' | t }}</small> }
+        @if (listLoading()) { <app-icon name="refresh" class="spin" /> }</h3>
+      <label class="sbox"><app-icon name="search" /><input type="search" [placeholder]="'Work code, KML, division…' | t" [ngModel]="q()" (ngModelChange)="q.set($event)" /></label>
+    </div>
+    <div class="chips" role="group" aria-label="Overlap type">
+      <button type="button" class="chip" [class.on]="!kind()" (click)="setKind(null)">{{ 'All' | t }}</button>
+      @for (k of kinds; track k.key) { <button type="button" class="chip" [class.on]="kind() === k.key" (click)="setKind(k.key)">{{ k.label | t }}</button> }
+    </div>
+    <div class="scroll">
+      <table class="table compact">
+        <thead><tr><th></th><th>{{ 'KML / work' | t }}</th><th>FY</th><th>{{ 'Division' | t }}</th><th>{{ 'Activity' | t }}</th><th class="num">{{ 'Area (ha)' | t }}</th>
+          <th class="num">{{ 'Overlaps' | t }}</th><th class="num">{{ 'Max % overlap' | t }}</th><th class="num">{{ 'Common (ha)' | t }}</th><th>{{ 'Type' | t }}</th><th></th></tr></thead>
+        <tbody>
+          @for (r of filtered(); track r.uuid) {
+            <tr class="main" [class.open]="expanded().has(r.uuid)" (click)="toggle(r)">
+              <td><app-icon [name]="expanded().has(r.uuid) ? 'chevron-down' : 'chevron-right'" /></td>
+              <td><b>{{ r.workCode || '-' }}</b><small class="muted block">{{ r.name }}</small>
+                @if (sameYearClash(r)) { <span class="flag">{{ 'Same FY clash' | t }}</span> }</td>
+              <td>{{ r.finYear }}</td>
+              <td>{{ r.divisionName }}<small class="muted block">{{ r.stateName }}</small></td>
+              <td>{{ r.activityName }}</td>
+              <td class="num">{{ r.areaHa | number: '1.2-2' }}</td>
+              <td class="num">{{ r.overlaps }}</td>
+              <td class="num"><b [class.hi]="r.maxPct >= 50">{{ r.maxPct | number: '1.0-1' }}%</b></td>
+              <td class="num">{{ r.overlapHa | number: '1.2-2' }}</td>
+              <td>@for (k of r.kinds; track k) { <span class="kind k-{{ k.toLowerCase() }}">{{ label(k) }}</span> }</td>
+              <td class="acts-c" (click)="$event.stopPropagation()">
+                <a class="btn sm" [routerLink]="['/kml', r.uuid]" [queryParams]="{ workId: r.workId, tab: 'overlaps' }"><app-icon name="eye" [size]="13" /> {{ 'Open' | t }}</a>
+                <a class="btn sm ghost" [routerLink]="['/kml', r.uuid]" [queryParams]="{ workId: r.workId, tab: 'land' }" title="Railway, roads, schools, settlements inside"><app-icon name="trees" [size]="13" /> {{ 'Land use' | t }}</a>
+              </td>
+            </tr>
+            @if (expanded().has(r.uuid)) {
+              <tr class="sub"><td></td><td colspan="10">
+                <table class="table compact inner">
+                  <thead><tr><th>{{ 'Overlaps with' | t }}</th><th>FY</th><th>{{ 'Activity' | t }}</th><th>{{ 'Type' | t }}</th><th class="num">{{ 'Common (ha)' | t }}</th><th class="num">% {{ 'of this KML' | t }}</th><th class="num">% {{ 'of other' | t }}</th><th></th></tr></thead>
+                  <tbody>
+                    @for (w of r.with; track w.uuid) {
+                      <tr [class.same]="w.sameWork"><td><b>{{ w.workCode }}</b>@if (w.sameWork) { <small class="muted"> ({{ 'same work' | t }})</small> }<small class="muted block">{{ w.name }} · {{ w.divisionName }}</small></td>
+                        <td>{{ w.finYear }}@if (w.sameYear && !w.sameWork) { <span class="flag">{{ 'same FY' | t }}</span> }</td><td>{{ w.activityName }}</td>
+                        <td><span class="kind k-{{ w.kind.toLowerCase() }}">{{ label(w.kind) }}</span></td>
+                        <td class="num">{{ w.overlapHa | number: '1.2-4' }}</td><td class="num">{{ w.pctOfThis | number: '1.0-1' }}%</td><td class="num">{{ w.pctOfOther | number: '1.0-1' }}%</td>
+                        <td><a class="btn sm ghost" [routerLink]="['/kml', w.uuid]" [queryParams]="{ workId: w.workId }"><app-icon name="eye" [size]="13" /></a></td></tr>
+                    }
+                  </tbody>
+                </table>
+              </td></tr>
+            }
+          } @empty {
+            <tr><td colspan="11" class="muted">{{ listLoading() ? ('Loading…' | t) : ('No overlapping KML for this selection.' | t) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small"><b>{{ 'Same boundary' | t }}</b> = {{ 'the same land is used by another APO work (e.g. plantation then maintenance in later years).' | t }}
+      <b>{{ 'Same FY clash' | t }}</b> = {{ 'another work claims the same land in the same financial year - verify for double claim.' | t }}</p>
+  </section>
+}

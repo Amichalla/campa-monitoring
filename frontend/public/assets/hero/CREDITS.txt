@@ -1,0 +1,10 @@
+Hero photographs (Wikimedia Commons, free licences - attribution required)
+
+hero-river-valley.jpg      "River Valley View" by Anshul24Sharma, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:River_Valley_View.jpg
+hero-evergreen-forest.jpg  "Evergreen forest of Silent Valley Np Kerala" by Davidvraju, CC0
+  https://commons.wikimedia.org/wiki/File:Evergreen_forest_of_Silent_Valley_Np_Kerala.jpg
+hero-garhwal-valley.jpg    "Forests and valley view from Chandrashila Garhwal Uttarakhand India" by Paul Hamilton, CC BY-SA 2.0
+  https://commons.wikimedia.org/wiki/File:Forests_and_valley_view_from_Chandrashila_Garhwal_Uttarakhand_India.jpg
+
+Cropped/resized to 1600x760 (and 800x380 "-sm" for phones).

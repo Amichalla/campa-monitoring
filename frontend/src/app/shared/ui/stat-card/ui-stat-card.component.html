@@ -1,0 +1,22 @@
+@if (link()) {
+  <a class="stat" [class]="tone()" [routerLink]="link()">
+    <ng-container *ngTemplateOutlet="body" />
+  </a>
+} @else {
+  <div class="stat" [class]="tone()">
+    <ng-container *ngTemplateOutlet="body" />
+  </div>
+}
+
+<ng-template #body>
+  <span class="ic"><app-icon [name]="icon()" [size]="38" [stroke]="1.75" /></span>
+  @if (loading()) {
+    <span class="sk"></span>
+  } @else {
+    <b class="val">{{ display(value()) }}</b>
+  }
+  <span class="lbl">{{ label() }}</span>
+  @if (sublabel()) {
+    <small class="sub">{{ sublabel() }}</small>
+  }
+</ng-template>

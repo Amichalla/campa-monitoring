@@ -1,0 +1,12 @@
+@use 'abstracts' as *;
+@use '../base/field';
+
+textarea.ui-box {
+  @include control;
+  resize: vertical;
+  min-height: 84px;
+  line-height: 1.45;
+}
+
+.foot { @include flex(flex-start, space-between, .5rem); }
+.count { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; &.near { color: var(--warn); font-weight: 600; } }

@@ -1,0 +1,24 @@
+@use 'abstracts' as *;
+
+:host { display: block; }
+
+.filters {
+  display: grid;
+  gap: space(2);
+  padding: space(3) space(4);
+  border-bottom: 1px solid var(--line);
+  grid-template-columns: 1fr;
+  @include up(md) { grid-template-columns: 2fr repeat(3, 1fr); }
+  @include up(xl) { grid-template-columns: 2fr repeat(3, 1fr) auto; }
+}
+.exp { @include flex(center, flex-end, .35rem); flex-wrap: wrap; }
+.scroll { overflow-x: auto; @include scrollbar; }
+a:not(.btn) { color: var(--link); }
+.d { display: block; margin-top: 2px; }
+.red { color: var(--danger); font-weight: 600; }
+.warn { color: var(--warn); font-weight: 600; }
+.bar {
+  height: 6px; width: 140px; margin-bottom: 3px;
+  border-radius: 99px; background: var(--line); overflow: hidden;
+  i { display: block; height: 100%; background: var(--brand); }
+}

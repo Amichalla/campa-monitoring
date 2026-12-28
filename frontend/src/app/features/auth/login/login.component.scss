@@ -1,0 +1,92 @@
+@use 'abstracts' as *;
+
+:host { display: flex; flex-direction: column; min-height: 100dvh; background: var(--bg); }
+
+.login-page { flex: 1; padding-block: space(5) space(8); @include down(md) { padding-block: space(3) space(6); } }
+.wrap { @include container; }
+.grid {
+  display: grid;
+  gap: space(5);
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  @include up(lg) { grid-template-columns: minmax(0, 1.7fr) minmax(360px, 1fr); }
+}
+
+.hero-col {
+  min-height: 300px;
+  @include up(lg) { min-height: 540px; }
+  @include down(md) { order: 2; }
+  app-ui-hero-carousel { height: 100%; }
+}
+.features {
+  list-style: none; margin: 0; padding: 0 clamp(1rem, 7%, 4.5rem);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: space(3);
+  max-width: 560px; color: #fff; text-align: center;
+  li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .82rem; line-height: 1.2; }
+  .ic { @include flex-center; width: 52px; height: 52px; border-radius: 50%; background: var(--brand); border: 2px solid rgba(255, 255, 255, .55); margin-bottom: .35rem; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
+  small { opacity: .85; }
+  @include down(sm) { gap: space(1); .ic { width: 40px; height: 40px; } li { font-size: .7rem; } }
+}
+
+.login-card {
+  @include surface;
+  padding: space(6);
+  align-self: center;
+  width: 100%;
+  @include down(sm) { padding: space(4); }
+}
+.lc-head {
+  @include flex(center, flex-start, space(3));
+  margin-bottom: space(5);
+  .lock { @include flex-center; width: 46px; height: 46px; border-radius: 50%; background: var(--brand); color: #fff; flex-shrink: 0; }
+  h2 { margin: 0; font-size: 1.45rem; color: var(--brand-d); }
+  p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+}
+:host-context(html[data-theme='dark']) .lc-head h2 { color: var(--leaf); }
+
+form { display: grid; gap: space(4); }
+.row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  align-items: center;
+  gap: space(3);
+  > label { font-weight: 600; font-size: .9rem; color: var(--ink); }
+  @include down(sm) { grid-template-columns: 1fr; gap: space(1); }
+}
+.inp {
+  @include control;
+  @include flex(center, flex-start, .5rem);
+  padding-block: 0;
+  color: var(--muted);
+  input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; color: var(--fg); min-height: $control-height - 2; }
+}
+.eye { border: 0; background: none; color: var(--muted); cursor: pointer; padding: .25rem; @include flex-center; &:hover { color: var(--brand); } }
+.cap { display: grid; gap: space(2); }
+.cap-line { @include flex(center, flex-start, space(3)); }
+.cap-img {
+  @include flex-center;
+  min-width: 140px; height: 44px; padding: 0 .4rem;
+  background: var(--stat-card); border: 1px solid var(--line); border-radius: $radius-sm;
+  img { height: 40px; display: block; }
+}
+.reload { @include flex(center, flex-start, .3rem); border: 0; background: none; color: var(--link); cursor: pointer; font: inherit; font-weight: 600; padding: .25rem; }
+
+.alert.err {
+  @include flex(flex-start, flex-start, .45rem);
+  background: var(--danger-bg); color: var(--danger); border-radius: $radius-sm; padding: .6rem .75rem; font-size: .88rem;
+}
+.submit {
+  @include flex-center;
+  gap: .5rem; width: 100%; min-height: 46px; border: 0; border-radius: $radius-sm;
+  background: var(--brand); color: #fff; font: inherit; font-weight: 600; font-size: 1.02rem; cursor: pointer;
+  transition: background $transition, transform $transition;
+  &:hover:not(:disabled) { background: var(--brand-d); }
+  &:active:not(:disabled) { transform: translateY(1px); }
+  &:disabled { opacity: .6; cursor: not-allowed; }
+  &:focus-visible { @include focus-ring; }
+}
+.spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.forgot { justify-self: end; margin-top: -.5rem; border: 0; background: none; color: var(--link); cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600; text-decoration: underline; }
+.note { @include flex(flex-start, flex-start, .4rem); margin: 0; padding: .6rem .75rem; background: var(--note-bg); border-radius: $radius-sm; font-size: .85rem; }
+.channel { @include flex(center, flex-start, .35rem); margin: space(4) 0 0; padding-top: space(3); border-top: 1px dashed var(--line); color: var(--muted); font-size: .8rem; }

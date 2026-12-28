@@ -1,0 +1,150 @@
+<app-ui-page-banner [heading]="card().title + ' - details'" [icon]="card().icon"
+  subtitle="PARIVESH CAMPA APO data for every State/UT, 2018-2019 onwards - filter by State, circle, division and financial year">
+  <a class="btn sm outline" routerLink="/dashboard"><app-icon name="arrow-left" [size]="16" /> Dashboard</a>
+  <button class="btn sm outline" type="button" (click)="export('excel')"><app-icon name="excel" [size]="16" /> Excel</button>
+  <button class="btn sm outline" type="button" (click)="export('pdf')"><app-icon name="pdf" [size]="16" /> PDF</button>
+  <button class="btn sm outline" type="button" (click)="print()"><app-icon name="print" [size]="16" /> Print</button>
+</app-ui-page-banner>
+
+<section class="card filters no-print" aria-label="Filters">
+  <div class="fgrid">
+    <app-location-picker class="loc" compact allLabel="All" [ngModel]="loc()" (ngModelChange)="loc.set($event)" />
+    <app-ui-select label="Financial year" placeholder="All years (2018-2019 onwards)" [options]="finYears()"
+      [ngModel]="finYear()" (ngModelChange)="finYear.set($event)" />
+    @if (activeFilters()) {
+      <button class="btn sm reset" type="button" (click)="resetFilters()"><app-icon name="reset" [size]="14" /> Reset filters</button>
+    }
+  </div>
+</section>
+
+@if (error()) {
+  <div class="alert err" role="alert">{{ error() }} <button class="link" type="button" (click)="reload()">Retry</button></div>
+}
+
+@if (data(); as d) {
+  <div class="kpis" [class.dim]="loading()">
+    <div class="kpi" [class.hl]="chartMetric() === 'works'"><div class="lbl">APO works</div><div class="val">{{ d.totals.works | number }}</div>
+      <div class="sub">{{ d.totals.states }} States/UTs · {{ d.totals.divisions | number }} divisions</div></div>
+    <div class="kpi" [class.hl]="chartMetric() === 'fundApproved'"><div class="lbl">Fund approved</div><div class="val">{{ crore(d.totals.fundApproved) }}</div>
+      <div class="sub">Total costing {{ crore(d.totals.totalCost) }}</div></div>
+    <div class="kpi" [class.hl]="chartMetric() === 'fundUtilised'"><div class="lbl">Fund utilised</div><div class="val">{{ crore(d.totals.fundUtilised) }}</div>
+      <div class="meter"><span [style.width.%]="d.totals.utilisedPct"></span></div>
+      <div class="sub">{{ d.totals.utilisedPct | number: '1.0-1' }}% of approved</div></div>
+    <div class="kpi" [class.hl]="chartMetric() === 'area'"><div class="lbl">Area achieved</div><div class="val">{{ d.totals.area | number: '1.0-0' }} ha</div>
+      <div class="sub">of {{ d.totals.approvedArea | number: '1.0-0' }} ha approved</div></div>
+    <div class="kpi" [class.hl]="chartMetric() === 'inspections'"><div class="lbl">Inspections</div><div class="val">{{ d.totals.inspections | number }}</div>
+      <div class="sub">TPM&amp;E site inspections</div></div>
+  </div>
+} @else if (loading()) {
+  <div class="page-loading"></div>
+}
+
+<nav class="tabs no-print" aria-label="Group by">
+  <span class="muted">View by</span>
+  @for (g of groups; track g.value) {
+    <button type="button" [class.on]="group() === g.value" (click)="setGroup(g.value)" [attr.aria-pressed]="group() === g.value">
+      <app-icon [name]="g.icon" [size]="15" /> {{ g.label }}
+    </button>
+  }
+</nav>
+
+<section class="card chart-card">
+  <header class="whead">
+    <h3 class="dash-title"><app-icon name="chart" /> {{ metricMeta().label }} by {{ groupLabel() }}</h3>
+    <span class="spacer"></span>
+    <div class="ctl no-print">
+      <label>Metric
+        <select [ngModel]="chartMetric()" (ngModelChange)="setMetric($event)">
+          @for (m of metrics; track m.key) { <option [ngValue]="m.key">{{ m.label }}</option> }
+        </select>
+      </label>
+      @if (group() !== 'finYear') {
+        <label>Show
+          <select [ngModel]="top()" (ngModelChange)="top.set($event)">
+            @for (n of tops; track n) { <option [ngValue]="n">{{ n ? 'Top ' + n : 'All' }}</option> }
+          </select>
+        </label>
+      }
+      <div class="seg" role="group" aria-label="Chart type">
+        @for (v of views; track v.value) {
+          <button type="button" [class.on]="view() === v.value" (click)="view.set(v.value)" [title]="v.label" [attr.aria-pressed]="view() === v.value">
+            <app-icon [name]="v.icon" />
+          </button>
+        }
+      </div>
+    </div>
+  </header>
+  @if (spec(); as s) {
+    <app-hc-chart [spec]="s" [height]="chartHeight()" />
+  } @else if (!loading()) {
+    <p class="muted empty">No PARIVESH works for the selected filters.</p>
+  }
+</section>
+
+<section class="card table-card">
+  <header class="whead">
+    <h3 class="dash-title"><app-icon name="table" /> {{ groupLabel() }}-wise register</h3>
+    <span class="muted">{{ rows().length }} rows@if (group() !== 'heading') { · click a row to drill down }</span>
+    <span class="spacer"></span>
+    <input class="search no-print" type="search" placeholder="Search {{ groupLabel() }}…" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+  </header>
+  <div class="scroll tbl">
+    <table class="table compact">
+      <thead>
+        <tr>
+          <th class="sn">#</th>
+          <th><button class="th" type="button" (click)="sort('label')">{{ groupLabel() }} <app-icon [name]="sortIcon('label')" [size]="12" /></button></th>
+          <th class="num"><button class="th" type="button" (click)="sort('works')">Works <app-icon [name]="sortIcon('works')" [size]="12" /></button></th>
+          <th class="num"><button class="th" type="button" (click)="sort('fundApproved')">Fund approved <app-icon [name]="sortIcon('fundApproved')" [size]="12" /></button></th>
+          <th class="num hide-m"><button class="th" type="button" (click)="sort('totalCost')">Total costing <app-icon [name]="sortIcon('totalCost')" [size]="12" /></button></th>
+          <th class="num"><button class="th" type="button" (click)="sort('fundUtilised')">Fund utilised <app-icon [name]="sortIcon('fundUtilised')" [size]="12" /></button></th>
+          <th><button class="th" type="button" (click)="sort('utilisedPct')">Utilisation <app-icon [name]="sortIcon('utilisedPct')" [size]="12" /></button></th>
+          <th class="num hide-m"><button class="th" type="button" (click)="sort('area')">Area (ha) <app-icon [name]="sortIcon('area')" [size]="12" /></button></th>
+          @if (group() !== 'division') {
+            <th class="num hide-m"><button class="th" type="button" (click)="sort('divisions')">Divisions <app-icon [name]="sortIcon('divisions')" [size]="12" /></button></th>
+          }
+          <th class="num hide-m"><button class="th" type="button" (click)="sort('inspections')">Inspections <app-icon [name]="sortIcon('inspections')" [size]="12" /></button></th>
+          <th class="no-print"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rows(); track r.key; let i = $index) {
+          <tr [class.click]="canDrill(r)" (click)="open(r)">
+            <td class="sn">{{ i + 1 }}</td>
+            <td><b>{{ r.label }}</b>
+              @if (canDrill(r)) { <app-icon class="go no-print" name="chevron-right" [size]="14" /> }</td>
+            <td class="num">{{ r.works | number }}</td>
+            <td class="num">{{ crore(r.fundApproved) }}</td>
+            <td class="num hide-m">{{ crore(r.totalCost) }}</td>
+            <td class="num">{{ crore(r.fundUtilised) }}</td>
+            <td class="bar"><div class="meter sm"><span [style.width.%]="r.utilisedPct"></span></div><small>{{ r.utilisedPct | number: '1.0-1' }}%</small></td>
+            <td class="num hide-m">{{ r.area | number: '1.0-0' }}</td>
+            @if (group() !== 'division') { <td class="num hide-m">{{ r.divisions | number }}</td> }
+            <td class="num hide-m">{{ r.inspections | number }}</td>
+            <td class="no-print"><button class="link" type="button" (click)="works(r); $event.stopPropagation()">Works</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="11" class="muted empty">{{ loading() ? 'Loading…' : 'No data for the selected filters' }}</td></tr>
+        }
+      </tbody>
+      @if (data(); as d) {
+        @if (rows().length > 1) {
+          <tfoot>
+            <tr>
+              <td></td><td><b>Total</b></td>
+              <td class="num"><b>{{ d.totals.works | number }}</b></td>
+              <td class="num"><b>{{ crore(d.totals.fundApproved) }}</b></td>
+              <td class="num hide-m"><b>{{ crore(d.totals.totalCost) }}</b></td>
+              <td class="num"><b>{{ crore(d.totals.fundUtilised) }}</b></td>
+              <td><b>{{ d.totals.utilisedPct | number: '1.0-1' }}%</b></td>
+              <td class="num hide-m"><b>{{ d.totals.area | number: '1.0-0' }}</b></td>
+              @if (group() !== 'division') { <td class="num hide-m"><b>{{ d.totals.divisions | number }}</b></td> }
+              <td class="num hide-m"><b>{{ d.totals.inspections | number }}</b></td>
+              <td class="no-print"></td>
+            </tr>
+          </tfoot>
+        }
+      }
+    </table>
+  </div>
+</section>

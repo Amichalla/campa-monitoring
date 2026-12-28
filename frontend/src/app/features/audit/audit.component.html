@@ -1,0 +1,80 @@
+<app-ui-page-banner heading="Audit Trail" subtitle="Who did what and when: Monitoring Entities, contracts, access changes, users and randomisation." icon="history" />
+
+@if (error()) {
+  <div class="alert err">{{ error() }}</div>
+}
+
+<div class="tabs" role="tablist">
+  <button role="tab" [class.on]="tab() === 'audit'" [attr.aria-selected]="tab() === 'audit'" (click)="tab.set('audit')">Audit trail</button>
+  <button role="tab" [class.on]="tab() === 'messages'" [attr.aria-selected]="tab() === 'messages'" (click)="showMessages()">Email / WhatsApp log</button>
+</div>
+
+@if (tab() === 'audit') {
+  <form class="toolbar" (ngSubmit)="load()">
+    <select name="objectType" [(ngModel)]="objectType" (ngModelChange)="load()" aria-label="Record type">
+      <option value="">All records</option>
+      <option value="ENTITY">Monitoring Entities</option>
+      <option value="ASSIGNMENT">Contracts / assignments</option>
+      <option value="USER">Users</option>
+      <option value="SCHEDULE">Randomisation</option>
+      <option value="PACKAGE">Packages</option>
+    </select>
+    <input type="search" name="q" placeholder="Search entity, action or details" [(ngModel)]="q" aria-label="Search" />
+    <button class="btn sm" type="submit">Search</button>
+  </form>
+
+  <app-ui-panel [flush]="true">
+    <div class="scroll">
+      <table class="table">
+        <thead><tr><th>Date and time</th><th>Action</th><th>By</th><th>State/UT</th><th>Entity</th><th>Details</th></tr></thead>
+        <tbody>
+          @if (rows() === null) { <tr><td colspan="6"><div class="page-loading"></div></td></tr> }
+          @for (r of rows(); track r.id) {
+            <tr>
+              <td class="nowrap">{{ r.at | date: 'dd MMM y, HH:mm' }}</td>
+              <td><b>{{ actionLabel(r.action) }}</b> <small class="muted d">{{ r.objectType }} {{ r.objectId ? '#' + r.objectId : '' }}</small></td>
+              <td>{{ r.actorName }} <small class="muted d">{{ r.actorRole ? roleLabels[r.actorRole] || r.actorRole : '' }}</small></td>
+              <td>{{ r.stateName || '-' }}</td>
+              <td>{{ r.entityName || '-' }}</td>
+              <td class="details">{{ r.details }}</td>
+            </tr>
+          } @empty {
+            @if (rows() !== null) { <tr><td colspan="6"><app-ui-empty-state icon="history" heading="Nothing recorded" message="No matching audit entries." /></td></tr> }
+          }
+        </tbody>
+      </table>
+    </div>
+  </app-ui-panel>
+} @else {
+  <div class="toolbar">
+    <select [ngModel]="channel()" (ngModelChange)="channel.set($event)" aria-label="Channel">
+      <option value="">All channels</option>
+      <option value="EMAIL">Email</option>
+      <option value="WHATSAPP">WhatsApp</option>
+    </select>
+    <small class="muted">"Logged" means the gateway is not configured on this server; the message was recorded but not delivered.</small>
+  </div>
+  <app-ui-panel [flush]="true">
+    <div class="scroll">
+      <table class="table">
+        <thead><tr><th>Date and time</th><th>Channel</th><th>Template</th><th>Recipient</th><th>Message</th><th>Status</th></tr></thead>
+        <tbody>
+          @if (messages() === null) { <tr><td colspan="6"><div class="page-loading"></div></td></tr> }
+          @for (m of filteredMessages(); track m.id) {
+            <tr>
+              <td class="nowrap">{{ m.createdAt | date: 'dd MMM y, HH:mm' }}</td>
+              <td>{{ m.channel === 'EMAIL' ? 'Email' : 'WhatsApp' }}</td>
+              <td>{{ actionLabel(m.template) }}</td>
+              <td>{{ m.recipient || '-' }}</td>
+              <td class="details">@if (m.subject) { <b class="d">{{ m.subject }}</b> }{{ m.body }}</td>
+              <td><app-ui-status-pill [status]="m.status" [text]="m.status === 'LOGGED' ? 'Logged' : m.status === 'SENT' ? 'Sent' : 'Failed'" />
+                @if (m.error) { <small class="muted d">{{ m.error }}</small> }</td>
+            </tr>
+          } @empty {
+            @if (messages() !== null) { <tr><td colspan="6"><app-ui-empty-state icon="mail" heading="No messages" message="No email or WhatsApp messages yet." /></td></tr> }
+          }
+        </tbody>
+      </table>
+    </div>
+  </app-ui-panel>
+}

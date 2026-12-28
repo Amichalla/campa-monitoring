@@ -1,0 +1,9 @@
+@if ((value() || []).length) {
+  <div class="sig"><img [src]="auth.fileUrl(value()[0].fileId)" alt="Signature" />
+    @if (!readonly()) { <button type="button" class="btn sm" (click)="value.set([])">Re-sign</button> }
+  </div>
+} @else if (!readonly()) {
+  <canvas #c width="600" height="180" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up()" (pointerleave)="up()"></canvas>
+  <div class="row"><button type="button" class="btn sm" (click)="clear()">Clear</button>
+    <button type="button" class="btn sm primary" (click)="save()" [disabled]="!dirty || busy()">Save signature</button></div>
+} @else { <span class="muted">Not signed</span> }

@@ -1,0 +1,31 @@
+<footer class="gf no-print">
+  <div class="gf-wrap">
+    <div class="gf-col gf-brand">
+      <div class="gf-logos">
+        <img src="assets/logos/emblem-gold.png" alt="National Emblem" />
+        <img src="assets/logos/campa-logo.png" alt="National CAMPA" />
+      </div>
+      <p><b>National CAMPA</b><br />Ministry of Environment, Forest and Climate Change<br />Indira Paryavaran Bhawan, Jor Bagh Road, New Delhi - 110003</p>
+    </div>
+    <div class="gf-col">
+      <h4>Portal</h4>
+      <a [href]="chronicleUrl"><app-icon name="home" [size]="14" /> National CAMPA Home</a>
+      <a [href]="chronicleUrl + '/news'"><app-icon name="newspaper" [size]="14" /> CAMPA Chronicle</a>
+      <a routerLink="/login"><app-icon name="login" [size]="14" /> TPM&amp;E Login</a>
+      <a routerLink="/login" [queryParams]="{ mode: 'parivesh' }"><app-icon name="key" [size]="14" /> PARIVESH Login</a>
+    </div>
+    <div class="gf-col">
+      <h4>Related links</h4>
+      <a href="https://moef.gov.in" target="_blank" rel="noopener">MoEF&amp;CC <app-icon name="external" [size]="12" /></a>
+      <a href="https://parivesh.nic.in" target="_blank" rel="noopener">PARIVESH <app-icon name="external" [size]="12" /></a>
+      <a href="https://fsi.nic.in" target="_blank" rel="noopener">Forest Survey of India <app-icon name="external" [size]="12" /></a>
+      <a href="https://www.india.gov.in" target="_blank" rel="noopener">National Portal of India <app-icon name="external" [size]="12" /></a>
+    </div>
+  </div>
+  <div class="gf-bottom">
+    <div class="gf-wrap2">
+      <span>© {{ year }} National CAMPA, Government of India. Content owned and maintained by National CAMPA.</span>
+      <span>Designed for mobile · Installable app · Works offline</span>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,8 @@
+node_modules/
+target/
+dist/
+logs/
+data/
+.env
+.angular/
+static/

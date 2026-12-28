@@ -1,0 +1,42 @@
+<div
+  class="hero"
+  [class.compact]="compact()"
+  role="region"
+  aria-roledescription="carousel"
+  aria-label="Highlights"
+  (mouseenter)="pause(true)"
+  (mouseleave)="pause(false)"
+  (focusin)="pause(true)"
+  (focusout)="pause(false)"
+>
+  @for (s of slides(); track s.image; let i = $index) {
+    <figure class="slide" [class.on]="i === index()" [attr.aria-hidden]="i !== index()">
+      <picture>
+        @if (s.imageSm) {
+          <source media="(max-width: 767px)" [attr.srcset]="s.imageSm" />
+        }
+        <img [src]="s.image" [alt]="s.alt || s.title" [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : null" />
+      </picture>
+      <figcaption>
+        <h2>{{ s.title }} @if (s.accent) {<span class="acc">{{ s.accent }}</span>}</h2>
+        @if (s.tagline) {
+          <p class="tag">
+            @for (t of taglineParts(s.tagline); track $index; let last = $last) {
+              <span>{{ t }}</span>@if (!last) {<i aria-hidden="true">|</i>}
+            }
+          </p>
+        }
+      </figcaption>
+    </figure>
+  }
+  <div class="overlay"><ng-content /></div>
+  @if (slides().length > 1) {
+    <button type="button" class="nav prev" (click)="prev()" aria-label="Previous slide"><app-icon name="chevron-left" [size]="22" /></button>
+    <button type="button" class="nav next" (click)="next()" aria-label="Next slide"><app-icon name="chevron-right" [size]="22" /></button>
+    <div class="dots" role="tablist">
+      @for (s of slides(); track s.image; let i = $index) {
+        <button type="button" role="tab" [class.on]="i === index()" [attr.aria-selected]="i === index()" [attr.aria-label]="'Slide ' + (i + 1)" (click)="go(i)"></button>
+      }
+    </div>
+  }
+</div>

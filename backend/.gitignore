@@ -1,0 +1,24 @@
+﻿/config/
+data/
+target/
+run.log
+*.log
+.idea/
+.vscode/
+*.iml
+postman/
+# Eclipse / STS IDE files
+.classpath
+.project
+.factorypath
+.settings/
+
+# Maven build output
+target/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+logs/

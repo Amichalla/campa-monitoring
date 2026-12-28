@@ -1,0 +1,18 @@
+<fieldset class="ui-field" [class.ui-invalid]="!!errorText" [disabled]="disabled() || readonly()">
+  @if (label()) {
+    <legend class="ui-label">{{ label() }}@if (isRequired) {<span class="req" aria-hidden="true">*</span>}</legend>
+  }
+  <div class="group" [class]="layout()" role="radiogroup">
+    @for (o of opts(); track $index) {
+      <label class="opt" [class.on]="o.value === value()" [class.dis]="o.disabled">
+        <input type="radio" [name]="name" [checked]="o.value === value()" [disabled]="o.disabled" (change)="pick(o.value)" />
+        <span>{{ o.label }}</span>
+      </label>
+    }
+  </div>
+  @if (errorText) {
+    <span class="ui-error" role="alert">{{ errorText }}</span>
+  } @else if (hint()) {
+    <span class="ui-hint">{{ hint() }}</span>
+  }
+</fieldset>

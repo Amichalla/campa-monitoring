@@ -1,0 +1,60 @@
+:host { display: block; }
+
+.filters {
+  border-color: var(--sepia-line);
+  .fgrid { display: grid; gap: .7rem .9rem; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: end; }
+  .tgl { display: flex; gap: .5rem; align-items: flex-start; font-size: .86rem; cursor: pointer;
+    input { margin-top: .2rem; }
+    small { display: block; color: var(--muted); font-size: .74rem; }
+  }
+  .reset { justify-self: start; }
+}
+
+.kpis { display: grid; gap: .8rem; margin: 1rem 0; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.kpi.mid::before { background: linear-gradient(90deg, #d4a73a, var(--gold)); }
+.kpi.lo::before { background: linear-gradient(90deg, #c96a3e, #a5502a); }
+.dim { opacity: .6; transition: opacity .2s; }
+
+.head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .7rem;
+  h3 { margin: 0; display: flex; gap: .4rem; align-items: center; font-size: 1.02rem; }
+}
+
+.acts .grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.act {
+  text-align: left; font: inherit; color: var(--fg); background: var(--parchment, var(--card)); border: 1px solid var(--sepia-line, var(--line));
+  border-radius: 12px; padding: .7rem .8rem; cursor: pointer; display: flex; flex-direction: column; gap: .35rem; transition: border-color .15s, box-shadow .15s, transform .15s;
+  &:hover:not(:disabled) { border-color: var(--gold, var(--brand)); box-shadow: 0 4px 14px rgba(0,0,0,.08); transform: translateY(-1px); }
+  &.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand) inset; }
+  &.none { opacity: .6; cursor: default; }
+  .name { font-weight: 600; line-height: 1.25; }
+  .nums { font-size: .84rem; color: var(--muted); b { font-size: 1.25rem; color: #c62828; } i { float: right; font-style: normal; font-weight: 600; color: var(--brand-d); } }
+  .bar { display: block; height: 6px; border-radius: 4px; background: var(--line); overflow: hidden;
+    i { display: block; height: 100%; background: linear-gradient(90deg, #ef6c00, #c62828); border-radius: 4px; } }
+  .tags { display: flex; gap: .3rem; flex-wrap: wrap;
+    em { font-style: normal; font-size: .7rem; border-radius: 8px; padding: .05rem .4rem; background: #eceff1; color: #37474f; }
+    .k-partial { background: #ffebee; color: #c62828; } .k-cw { background: #fff3e0; color: #e65100; } }
+}
+
+.list { margin-top: 1rem; scroll-margin-top: 70px; }
+.sbox { position: relative; display: block; min-width: 240px;
+  app-icon { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  input { padding-left: 2rem; width: 100%; }
+}
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.chip {
+  border: 1px solid var(--sepia-line, var(--line)); background: var(--parchment, var(--card)); border-radius: 20px; padding: .25rem .7rem;
+  font: inherit; font-size: .8rem; cursor: pointer; color: var(--fg);
+  &.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+}
+.scroll { overflow-x: auto; }
+tr.main { cursor: pointer; &:hover td { background: var(--brand-l); } &.open td { background: #fff8e1; } }
+tr.sub > td { background: #fffdf5; padding-top: 0; }
+.inner { margin: .2rem 0 .6rem; font-size: .82rem; tr.same { opacity: .7; } }
+.block { display: block; }
+.kind { font-size: .7rem; border-radius: 8px; padding: .1rem .45rem; white-space: nowrap; margin-right: .2rem; display: inline-block; }
+.k-same_boundary { background: #eceff1; } .k-partial { background: #ffebee; color: #c62828; } .k-contains, .k-within { background: #fff3e0; color: #e65100; }
+.flag { display: inline-block; margin-left: .3rem; font-size: .66rem; background: #c62828; color: #fff; border-radius: 8px; padding: 0 .4rem; }
+b.hi { color: #c62828; }
+.acts-c { white-space: nowrap; display: flex; gap: .3rem; }
+.spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+@media print { .acts-c, .chips, .sbox { display: none !important; } }

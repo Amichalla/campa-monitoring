@@ -1,0 +1,32 @@
+.score-bar { display:grid; grid-template-columns: repeat(4, 1fr); gap:.4rem; text-align:center; padding:.5rem; margin-bottom:.6rem }
+.score-bar.sticky { position: sticky; top: calc(56px + env(safe-area-inset-top, 0px)); z-index: 5 }
+.score-bar small { display:block; color:var(--muted); font-size:.7rem } .score-bar b { font-size:1.05rem; color:var(--brand) }
+.sec-nav { display:flex; gap:.3rem; overflow-x:auto; padding-bottom:.4rem; margin-bottom:.4rem }
+.sec-nav button { white-space:nowrap; border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:16px; padding:.25rem .7rem; font-size:.78rem; cursor:pointer }
+.sec-nav button.on { background:var(--brand); color:#fff; border-color:var(--brand) }
+.fsec h3 { display:flex; justify-content:space-between; cursor:pointer; margin:0; font-size:1rem; color:var(--brand) }
+.fsec { margin-bottom:.6rem }
+.fields { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:.8rem 1rem; margin-top:.6rem }
+.fld { display:flex; flex-direction:column; gap:.25rem; min-width:0 } .fld.wide { grid-column: 1 / -1 }
+.fld > label { font-weight:600; font-size:.85rem } .req { color:#c62828 }
+.fld.invalid input, .fld.invalid select, .fld.invalid textarea, .fld.invalid .chips { outline:2px solid #e57373; border-radius:8px }
+.help { color:var(--muted); font-size:.74rem }
+.chips { display:flex; flex-wrap:wrap; gap:.35rem }
+.chip { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:18px; padding:.4rem .8rem; cursor:pointer; font-size:.85rem; min-height:36px }
+.chip.on { background:var(--brand); color:#fff; border-color:var(--brand) }
+.checks { display:flex; flex-direction:column; gap:.25rem } .ck { font-weight:400 !important; display:flex; gap:.4rem; align-items:center; font-size:.88rem }
+.ck input { width:auto }
+.gps { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center } .gps input { width:130px }
+.score-field { display:flex; align-items:center; gap:.6rem }
+.tbl { overflow-x:auto } .tbl input, .tbl select { min-width:90px; padding:.25rem .35rem }
+.fh { margin:.4rem 0 0; color:var(--brand) }
+.row-card { border:1px solid var(--line); border-left:3px solid var(--brand); border-radius:10px; padding:.6rem .75rem; margin:.6rem 0 }
+.row-head { display:flex; justify-content:space-between; align-items:center; gap:.5rem }
+.row-head b { color:var(--brand); font-size:.9rem }
+.row-card .fields { margin-top:.4rem }
+.rep-tag { font-weight:500; font-size:.72rem; color:var(--muted); margin-left:.35rem; display:inline-flex; gap:.2rem; align-items:center }
+.sec-nav .cnt { margin-left:.3rem; font-size:.68rem; background:rgba(0,0,0,.12); border-radius:8px; padding:0 .35rem }
+.calc { display:flex; align-items:center; gap:.4rem; padding:.45rem .6rem; border:1px dashed var(--line); border-radius:8px; background:var(--bg, transparent); min-height:38px }
+.calc b { font-size:1rem; color:var(--brand) }
+.auto { margin-left:.3rem; font-size:.65rem; font-weight:600; color:#c62828; border:1px solid currentColor; border-radius:6px; padding:0 .25rem }
+.warn { color:#b26a00 }

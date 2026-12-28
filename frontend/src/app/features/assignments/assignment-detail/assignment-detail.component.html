@@ -1,0 +1,182 @@
+@if (error()) {
+  <div class="alert err">{{ error() }} <button class="link" (click)="load()">Retry</button></div>
+}
+
+@if (a(); as a) {
+  <app-ui-page-banner [heading]="a.reference + ' - ' + a.entityName" [subtitle]="a.stateName + ' | Contract ' + a.contractNo" icon="handshake">
+    <a class="btn sm" routerLink="/assignments"><app-icon name="arrow-left" [size]="15" /> All assignments</a>
+  </app-ui-page-banner>
+
+  <div class="status-bar">
+    <app-ui-status-pill [status]="a.status" [text]="a.statusLabel" />
+    @if (a.statusReason) { <span class="muted">{{ a.statusReason }} @if (a.effectiveDate) { (effective {{ a.effectiveDate | date: 'dd MMM y' }}) }</span> }
+    @if (a.status === 'ACTIVE' && a.daysToExpiry != null && a.daysToExpiry <= 30) {
+      <span class="warn"><app-icon name="hourglass" [size]="14" /> {{ a.daysToExpiry < 0 ? 'Contract expired' : 'Contract expires in ' + a.daysToExpiry + ' day(s)' }}</span>
+    }
+  </div>
+
+  @if (isState()) {
+    <div class="actions">
+      @if (can().edit) { <button class="btn sm" [disabled]="busy()" (click)="open('edit')"><app-icon name="edit" [size]="14" /> Edit contract</button> }
+      @if (can().allocate) { <button class="btn sm" [disabled]="busy()" (click)="open('allocate')"><app-icon name="package" [size]="14" /> Allocate packages</button> }
+      @if (can().submit) { <button class="btn sm" [disabled]="busy()" (click)="submit()"><app-icon name="send" [size]="14" /> Submit allocation</button> }
+      @if (can().activate) { <button class="btn sm primary" [disabled]="busy()" (click)="open('activate')"><app-icon name="check-circle" [size]="14" /> Activate assignment</button> }
+      @if (can().disable) { <button class="btn sm danger" [disabled]="busy()" (click)="open('disable')"><app-icon name="ban" [size]="14" /> Suspend / disable access</button> }
+      @if (can().restore) { <button class="btn sm primary" [disabled]="busy()" (click)="open('restore')"><app-icon name="reset" [size]="14" /> Restore access</button> }
+      @if (can().replace) { <button class="btn sm" [disabled]="busy()" (click)="open('replace')"><app-icon name="user-plus" [size]="14" /> Replace facilitator</button> }
+      @if (can().extend) { <button class="btn sm" [disabled]="busy()" (click)="open('extend')"><app-icon name="calendar-days" [size]="14" /> Extend contract</button> }
+      @if (can().close) { <button class="btn sm" [disabled]="busy()" (click)="open('close')"><app-icon name="lock" [size]="14" /> Close assignment</button> }
+    </div>
+  }
+
+  <div class="cols">
+    <app-ui-panel heading="Contract">
+      <dl>
+        <dt>Monitoring Entity</dt><dd>{{ a.entityName }}</dd>
+        <dt>Work order</dt><dd>{{ a.workOrderNo }}, {{ a.workOrderDate | date: 'dd MMM y' }}
+          @if (a.workOrderFileId) { <a [href]="auth.fileUrl(a.workOrderFileId)" target="_blank" rel="noopener">View</a> }</dd>
+        <dt>Contract</dt><dd>{{ a.contractNo }}, {{ a.contractDate | date: 'dd MMM y' }}
+          @if (a.contractFileId) { <a [href]="auth.fileUrl(a.contractFileId)" target="_blank" rel="noopener">View</a> }</dd>
+        <dt>Contract value</dt><dd>{{ a.contractValue != null ? 'INR ' + (a.contractValue | number) : '-' }}</dd>
+        <dt>Tenure</dt><dd>{{ a.startDate | date: 'dd MMM y' }} - {{ a.endDate | date: 'dd MMM y' }}</dd>
+        <dt>Monitoring percentage</dt><dd>{{ a.monitoringPercent }}% of works</dd>
+        <dt>Packages</dt><dd>{{ a.packageNos.length ? a.packageNos.map(p => 'Package ' + p).join(', ') : 'Not allocated' }} {{ a.cycle ? '(' + a.cycle + ')' : '' }}</dd>
+        <dt>Contact</dt><dd>{{ a.contactPerson || '-' }} {{ a.contactEmail }} {{ a.contactMobile }}</dd>
+        @if (a.remarks) { <dt>Remarks</dt><dd>{{ a.remarks }}</dd> }
+      </dl>
+    </app-ui-panel>
+
+    <app-ui-panel heading="Portal Facilitator and team">
+      @if (a.facilitator; as f) {
+        <dl>
+          <dt>Name</dt><dd>{{ f.fullName }} <small class="muted">{{ f.designation }}</small></dd>
+          <dt>Login ID</dt><dd>{{ f.username }}</dd>
+          <dt>Email / mobile</dt><dd>{{ f.email }} / {{ f.mobile }}</dd>
+          <dt>Login</dt><dd>
+            @if (f.accessSuspended) { <app-ui-status-pill status="SUSPENDED" /> }
+            @else if (f.active) { <app-ui-status-pill status="ACTIVE" /> }
+            @else { <app-ui-status-pill status="INACTIVE" text="Not activated" /> }
+            @if (f.lastLoginAt) { <small class="muted"> last login {{ f.lastLoginAt | date: 'dd MMM y, HH:mm' }}</small> }
+          </dd>
+        </dl>
+      } @else { <p class="muted">No facilitator login.</p> }
+      <p><b>{{ a.teamLeads }}</b> Team Lead(s), <b>{{ a.fieldEnumerators }}</b> Field Enumerator(s)</p>
+      <dl class="small">
+        <dt>Created</dt><dd>{{ a.createdAt | date: 'dd MMM y, HH:mm' }} by {{ a.createdByName }}</dd>
+        @if (a.submittedAt) { <dt>Allocation submitted</dt><dd>{{ a.submittedAt | date: 'dd MMM y, HH:mm' }}</dd> }
+        @if (a.activatedAt) { <dt>Activated</dt><dd>{{ a.activatedAt | date: 'dd MMM y, HH:mm' }}</dd> }
+        @if (a.closedAt) { <dt>Closed</dt><dd>{{ a.closedAt | date: 'dd MMM y, HH:mm' }}</dd> }
+      </dl>
+    </app-ui-panel>
+  </div>
+
+  <app-ui-panel heading="Audit trail">
+    <ol class="timeline">
+      @for (h of history(); track h.id) {
+        <li>
+          <b>{{ actionLabel(h.action) }}</b> <small class="muted">{{ h.at | date: 'dd MMM y, HH:mm' }} - {{ h.actorName }}</small>
+          @if (h.details) { <div>{{ h.details }}</div> }
+        </li>
+      } @empty { <li class="muted">No activity recorded yet.</li> }
+    </ol>
+  </app-ui-panel>
+
+  @switch (action()) {
+    @case ('edit') {
+      <app-ui-modal [open]="true" heading="Edit contract" icon="handshake" size="lg" (closed)="action.set(null)">
+        <app-assignment-form [existing]="a" (saved)="onEdited($event)" (cancelled)="action.set(null)" />
+      </app-ui-modal>
+    }
+    @case ('allocate') {
+      <app-ui-modal [open]="true" heading="Allocate packages" icon="package" (closed)="action.set(null)">
+        <p class="muted small">Randomised sites are grouped into Package 1 and Package 2. A State/UT may contract one or more Monitoring Entities: each package goes to exactly one entity's facilitator, and one facilitator may hold one or both packages.</p>
+        <label class="chk"><input type="checkbox" [(ngModel)]="pkg.p1" [disabled]="!!taken()[1] && !pkg.p1" /> Package 1
+          @if (taken()[1]) { <small class="muted">- held by {{ taken()[1] }}</small> }</label>
+        <label class="chk"><input type="checkbox" [(ngModel)]="pkg.p2" [disabled]="!!taken()[2] && !pkg.p2" /> Package 2
+          @if (taken()[2]) { <small class="muted">- held by {{ taken()[2] }}</small> }</label>
+        <app-ui-input label="Financial year (optional)" placeholder="e.g. 2026-2027" [(ngModel)]="pkg.cycle" />
+        <div modalFooter>
+          <button class="btn" (click)="action.set(null)">Cancel</button>
+          <button class="btn primary" [disabled]="busy() || (!pkg.p1 && !pkg.p2)" (click)="apply()">Allocate</button>
+        </div>
+      </app-ui-modal>
+    }
+    @case ('activate') {
+      <app-ui-modal [open]="true" heading="Activate assignment?" icon="check-circle" (closed)="action.set(null)">
+        <p>Activating enables the Portal Facilitator login for <b>{{ a.entityName }}</b> and sends the login details by email and WhatsApp.</p>
+        <label class="chk"><input type="radio" name="act" [value]="true" [(ngModel)]="activateYes" /> Yes - activate now</label>
+        <label class="chk"><input type="radio" name="act" [value]="false" [(ngModel)]="activateYes" /> No - keep in Draft for further review</label>
+        <app-ui-textarea label="Remarks" [rows]="2" [(ngModel)]="remarks" />
+        <div modalFooter>
+          <button class="btn" (click)="action.set(null)">Cancel</button>
+          <button class="btn primary" [disabled]="busy()" (click)="apply()">{{ activateYes ? 'Activate' : 'Keep as draft' }}</button>
+        </div>
+      </app-ui-modal>
+    }
+    @case ('disable') {
+      <app-ui-modal [open]="true" heading="Suspend or disable access" icon="ban" tone="danger" (closed)="action.set(null)">
+        <p class="muted small">The Portal Facilitator, Team Leads and Field Enumerators of this entity are blocked from logging in. Data already captured is kept.</p>
+        @if (a.status === 'ACTIVE') {
+          <label class="chk"><input type="radio" name="mode" value="SUSPEND" [(ngModel)]="mode" /> Suspend temporarily</label>
+        }
+        <label class="chk"><input type="radio" name="mode" value="DISABLE" [(ngModel)]="mode" /> Disable</label>
+        <app-ui-textarea label="Reason" [required]="true" [rows]="3" [(ngModel)]="reason" />
+        <app-ui-input label="Effective date" type="date" [(ngModel)]="effectiveDate" hint="Today or an earlier date" />
+        <div modalFooter>
+          <button class="btn" (click)="action.set(null)">Cancel</button>
+          <button class="btn danger" [disabled]="busy() || !reasonOk()" (click)="apply()">{{ mode === 'SUSPEND' ? 'Suspend' : 'Disable' }}</button>
+        </div>
+      </app-ui-modal>
+    }
+    @case ('restore') {
+      <app-ui-modal [open]="true" heading="Restore access" icon="reset" (closed)="action.set(null)">
+        <app-ui-textarea label="Reason" [required]="true" [rows]="3" [(ngModel)]="reason" />
+        <app-ui-input label="Approval reference (optional)" [(ngModel)]="approvalReference" />
+        <div modalFooter>
+          <button class="btn" (click)="action.set(null)">Cancel</button>
+          <button class="btn primary" [disabled]="busy() || !reasonOk()" (click)="apply()">Restore</button>
+        </div>
+      </app-ui-modal>
+    }
+    @case ('replace') {
+      <app-ui-modal [open]="true" heading="Replace Portal Facilitator" icon="user-plus" size="lg" (closed)="action.set(null)">
+        <p class="muted small">The current facilitator is deactivated; the team, packages and inspections move to the new login.</p>
+        <div class="grid">
+          <app-ui-input label="Full name" [required]="true" [(ngModel)]="fac.fullName" />
+          <app-ui-input label="Login ID" [required]="true" [(ngModel)]="fac.username" />
+          <app-ui-input label="Email" type="email" [required]="true" [(ngModel)]="fac.email" />
+          <app-ui-input label="Mobile (WhatsApp)" type="tel" [required]="true" [(ngModel)]="fac.mobile" />
+          <app-ui-input label="Designation" [(ngModel)]="fac.designation" />
+        </div>
+        <app-ui-textarea label="Reason for replacement" [required]="true" [rows]="2" [(ngModel)]="reason" />
+        <div modalFooter>
+          <button class="btn" (click)="action.set(null)">Cancel</button>
+          <button class="btn primary" [disabled]="busy() || !reasonOk() || !fac.fullName || !fac.username || !fac.email || !fac.mobile" (click)="apply()">Replace</button>
+        </div>
+      </app-ui-modal>
+    }
+    @case ('extend') {
+      <app-ui-modal [open]="true" heading="Extend contract" icon="calendar-days" (closed)="action.set(null)">
+        <p class="muted small">Current end date: {{ a.endDate | date: 'dd MMM y' }}</p>
+        <app-ui-input label="New end date" type="date" [required]="true" [(ngModel)]="endDate" />
+        <app-ui-textarea label="Reason / approval" [required]="true" [rows]="2" [(ngModel)]="reason" />
+        <div modalFooter>
+          <button class="btn" (click)="action.set(null)">Cancel</button>
+          <button class="btn primary" [disabled]="busy() || !reasonOk() || !endDate" (click)="apply()">Extend</button>
+        </div>
+      </app-ui-modal>
+    }
+    @case ('close') {
+      <app-ui-modal [open]="true" heading="Close assignment" icon="lock" (closed)="action.set(null)">
+        <p>All packages must have an approved Final Report. After closure the records are read-only and the team's logins are disabled.</p>
+        <app-ui-textarea label="Closure remarks" [rows]="2" [(ngModel)]="remarks" />
+        <div modalFooter>
+          <button class="btn" (click)="action.set(null)">Cancel</button>
+          <button class="btn primary" [disabled]="busy()" (click)="apply()">Close assignment</button>
+        </div>
+      </app-ui-modal>
+    }
+  }
+} @else if (!error()) {
+  <div class="page-loading"></div>
+}

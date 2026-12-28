@@ -1,0 +1,29 @@
+<div class="ui-field" [class.ui-invalid]="!!errorText">
+  @if (label()) {
+    <label class="ui-label" [for]="inputId()">{{ label() }}@if (isRequired) {<span class="req" aria-hidden="true">*</span>}</label>
+  }
+  <div class="ui-box" [class.disabled]="disabled()">
+    @if (icon()) {
+      <app-icon class="pre" [name]="icon()!" [size]="18" />
+    }
+    <select
+      [id]="inputId()"
+      [disabled]="disabled() || readonly()"
+      [attr.aria-invalid]="!!errorText"
+      [attr.aria-required]="isRequired"
+      (change)="onSelect($any($event.target).value)"
+      (blur)="markTouched()"
+    >
+      <option value="-1" [disabled]="!clearable()" [selected]="selectedIndex() < 0">{{ placeholder() }}</option>
+      @for (o of opts(); track $index; let i = $index) {
+        <option [value]="i" [disabled]="o.disabled" [selected]="i === selectedIndex()">{{ o.label }}</option>
+      }
+    </select>
+    <app-icon class="chev" name="chevron-down" [size]="18" />
+  </div>
+  @if (errorText) {
+    <span class="ui-error" role="alert">{{ errorText }}</span>
+  } @else if (hint()) {
+    <span class="ui-hint">{{ hint() }}</span>
+  }
+</div>

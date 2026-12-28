@@ -1,0 +1,24 @@
+.wa-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch }
+.wa { min-width: 900px } .wa th { white-space: normal; font-size:.74rem; line-height:1.15 }
+.wa td.desc { max-width: 260px; font-size:.82rem } .kml { font-size:.72rem; color:var(--muted); margin-top:.15rem; word-break:break-all }
+a.kml { display:flex; gap:.2rem; align-items:center; color:var(--brand); text-decoration:underline; cursor:pointer } a.kml:hover { color:var(--brand-d) }
+.wa tfoot td { background: var(--brand-l); font-weight:600 } .over { color:#c62828; font-weight:700 }
+.unit { margin:.3rem 0 0 }
+.formcol { min-width: 150px; white-space: nowrap }
+.fmeta { display:flex; gap:.3rem; align-items:center; flex-wrap:wrap; margin-bottom:.3rem; font-size:.7rem }
+.fmeta .lf { padding:.05rem .4rem; border-radius:3px; background:var(--brand-l); color:var(--brand); font-weight:700; letter-spacing:.02em }
+.fmeta .lf.none { background:var(--surface-2, #eee); color:var(--muted) }
+.locked { display:inline-flex; align-items:center; gap:.25rem; font-size:.75rem; color:var(--warn); background:var(--note-bg); border-radius:5px; padding:.15rem .45rem; white-space:nowrap }
+.fmeta .st-in_progress { background:var(--info-bg); color:var(--info) }
+.fmeta .st { padding:.05rem .4rem; border-radius:3px; font-weight:600; background:#fff3e0; color:#9a5b00 }
+.fmeta .st-submitted, .fmeta .st-verified, .fmeta .st-approved { background:#e6f4ea; color:#1e6b34 }
+.fmeta .st-returned { background:#fdecea; color:#b3261e }
+.fmeta .sc { font-weight:700 }
+.facts { display:flex; gap:.3rem }
+.spin { animation: wa-spin 1s linear infinite } @keyframes wa-spin { to { transform: rotate(360deg) } }
+.wprog { display:flex; align-items:center; gap:.6rem; margin-top:.5rem; font-size:.82rem }
+.wprog .bar { flex:1; max-width:260px; height:8px; border-radius:4px; background:var(--line, #ddd); overflow:hidden }
+.wprog .bar i { display:block; height:100%; background:var(--brand); transition:width .3s }
+.wa tr.focus td { background: var(--brand-l); box-shadow: inset 0 0 0 9999px rgba(0,0,0,0) } .wa tr.focus td:first-child { border-left: 4px solid var(--brand); font-weight:700 }
+.wa tr.dim td { opacity: .5 }
+.who { display:block; margin-top:.2rem; font-size:.7rem }

@@ -1,0 +1,11 @@
+@use 'abstracts' as *;
+
+.empty {
+  @include flex(center, center, .4rem, column);
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--muted);
+  .ic { color: var(--brand-m); opacity: .8; }
+  b { color: var(--ink); font-size: 1rem; }
+  p { margin: 0; max-width: 46ch; font-size: .88rem; }
+}

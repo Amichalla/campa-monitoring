@@ -1,0 +1,7 @@
+@if (fieldStaff()) { <app-field-session /> }
+@switch (kind()) {
+  @case ('national') { @defer { <app-national-dashboard /> } @placeholder { <div class="page-loading"></div> } }
+  @case ('state') { @defer { <app-state-dashboard /> } @placeholder { <div class="page-loading"></div> } }
+  @case ('entity') { @defer { <app-entity-dashboard /> } @placeholder { <div class="page-loading"></div> } }
+  @default { @defer { <app-dashboard /> } @placeholder { <div class="page-loading"></div> } }
+}

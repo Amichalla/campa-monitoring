@@ -1,0 +1,37 @@
+# India ke computer/server par poora app: docker compose -f compose.india.yaml up -d --build
+# Kholo: http://localhost:8080   Logs: ./logs/error.log
+# Pehle .env mein DB_PASSWORD aur JWT_SECRET (32+ characters) likho.
+name: campa-india
+services:
+  db:
+    image: mysql:9
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_DATABASE: campa_tpme1
+    volumes: ["db:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      retries: 40
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8080:8080"]
+    environment:
+      DB_URL: jdbc:mysql://db:3306/campa_tpme1?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_DDL: update
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      CORS_ORIGINS: http://localhost:8080
+      PUBLIC_BASE_URL: http://localhost:8080
+    volumes:
+      - ./logs:/app/data/logs
+      - uploads:/app/data/uploads
+volumes:
+  db:
+  uploads:

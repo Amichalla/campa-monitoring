@@ -1,0 +1,275 @@
+<app-ui-page-banner heading="APO activity rules" subtitle="Only PARIVESH progress records matching an active rule combination are stored and packaged. Protected 'Not covered in APO' exclusions always win." icon="filter">
+  <button class="btn sm outline" [class.primary]="tab() === 'groups'" (click)="setTab('groups')"><app-icon name="layers" [size]="16" /> Rule groups</button>
+  <button class="btn sm outline" [class.primary]="tab() === 'exclusions'" (click)="setTab('exclusions')"><app-icon name="ban" [size]="16" /> Exclusions</button>
+  <button class="btn sm outline" [class.primary]="tab() === 'reference'" (click)="setTab('reference')"><app-icon name="list-checks" [size]="16" /> Reference mapping</button>
+  <button class="btn sm outline" [class.primary]="tab() === 'history'" (click)="setTab('history')"><app-icon name="history" [size]="16" /> Version history</button>
+</app-ui-page-banner>
+
+@if (lastResult(); as r) {
+  <div class="notice" [class.warn]="r.requiresResync">
+    <app-icon [name]="r.requiresResync ? 'refresh' : 'check-circle'" [size]="18" />
+    <span>Rule version <b>{{ r.ruleVersionId }}</b>: +{{ r.combinationsAdded }} / −{{ r.combinationsRetired }} combination(s).
+      @if (r.requiresResync && r.statesMarkedForResync > 0) {
+        New coverage detected: {{ r.statesMarkedForResync }} previously synchronised state(s) marked for re-synchronisation, {{ r.statesQueued }} queued.
+        Previously skipped PARIVESH records are re-fetched; nothing is duplicated.
+      } @else if (r.requiresResync) {
+        New coverage detected. No state has been synchronised yet, so the next synchronisation applies it.
+      } @else {
+        No new coverage, stored records are reused without calling PARIVESH.
+      }
+    </span>
+    <button class="btn sm" (click)="lastResult.set(null)"><app-icon name="x" [size]="14" /></button>
+  </div>
+}
+
+@switch (tab()) {
+  @case ('groups') {
+    @if (canWrite()) {
+      <app-ui-panel [heading]="editingId() ? 'Edit rule group #' + editingId() : '1. Build combinations'" icon="filter"
+                    subtitle="Narrow each level; options cascade from the classification master. Nothing is saved until you stage rows below.">
+        <div class="grid4">
+          <app-ui-multiselect label="Activity" [options]="activityOptions()" [ngModel]="selActivities()" (ngModelChange)="onActivities($event)" />
+          <app-ui-multiselect label="Sub-activity" [options]="subOptions()" [ngModel]="selSubs()" (ngModelChange)="onSubs($event)"
+                              [placeholder]="selActivities().length ? 'Select one or more' : 'Choose activity first'" />
+          <app-ui-multiselect label="Work type" [options]="workTypeOptions()" [ngModel]="selWorkTypes()" (ngModelChange)="onWorkTypes($event)"
+                              [placeholder]="selSubs().length ? 'Select one or more' : 'Choose sub-activity first'" />
+          <app-ui-multiselect label="Activity type / detail" [options]="activityTypeOptions()" [ngModel]="selActivityTypes()" (ngModelChange)="onActivityTypes($event)"
+                              [placeholder]="selWorkTypes().length ? 'Select one or more' : 'Choose work type first'" />
+        </div>
+        <div class="row-actions">
+          <app-ui-select label="Work category" [options]="categoryOptions" placeholder="Select category" [ngModel]="category()" (ngModelChange)="category.set($event)" />
+          <button class="btn primary" [disabled]="!canPreview() || busy()" (click)="runPreview()"><app-icon name="eye" [size]="16" /> Preview combinations</button>
+        </div>
+
+        @if (preview(); as p) {
+          <div class="preview-head">
+            <p class="muted small">
+              {{ p.rows.length }} structurally valid combination(s) out of {{ p.selectedProduct }} selected
+              ({{ p.structurallyInvalidSkipped }} skipped because the activity type does not exist under that sub-activity / work type).
+            </p>
+            <button class="btn sm outline" [disabled]="!addableRows().length" (click)="stage(addableRows())">
+              <app-icon name="plus" [size]="14" /> Stage all {{ addableRows().length }} valid
+            </button>
+          </div>
+          <div class="scroll">
+            <table class="table compact">
+              <thead><tr><th>Activity</th><th>Sub-activity</th><th>Work type</th><th>Activity type</th><th>Category</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                @for (r of p.rows; track r.activityId + '|' + r.subActivityId + '|' + r.workTypeId + '|' + r.activityTypeId) {
+                  <tr [class.blocked]="r.status !== 'VALID'">
+                    <td>{{ r.activityName }}</td><td>{{ r.subActivityName }}</td><td>{{ r.workTypeName }}</td><td>{{ r.activityTypeName }}</td>
+                    <td>{{ categoryLabel(r.workCategory) }}</td>
+                    <td><app-ui-status-pill [status]="r.status" /><div class="muted small">{{ previewNote(r) }}</div></td>
+                    <td>
+                      @if (addable(r)) {
+                        <button class="btn sm" (click)="stage([r])"><app-icon name="plus" [size]="14" /> Stage</button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="muted">No valid combination exists for this selection.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-ui-panel>
+
+      <app-ui-panel heading="2. Combinations that will be saved" icon="list-checks"
+                    [subtitle]="staged().length + ' combination(s). Remove anything that is not a valid APO activity before saving.'">
+        <div class="grid3">
+          <label class="fld">Rule group name<input class="input" [(ngModel)]="groupName" maxlength="200" placeholder="e.g. Mandatory fencing activities" /></label>
+          <label class="fld">Description<input class="input" [(ngModel)]="groupDescription" maxlength="1000" /></label>
+          <label class="fld">Change reason (audited)<input class="input" [(ngModel)]="changeReason" maxlength="1000" /></label>
+        </div>
+        <div class="scroll">
+          <table class="table compact">
+            <thead><tr><th class="sn">#</th><th>Activity</th><th>Sub-activity</th><th>Work type</th><th>Activity type</th><th>Category</th><th></th></tr></thead>
+            <tbody>
+              @for (c of staged(); track c.activityId + '|' + c.subActivityId + '|' + c.workTypeId + '|' + c.activityTypeId; let i = $index) {
+                <tr>
+                  <td class="sn">{{ i + 1 }}</td>
+                  <td>{{ c.activityName }}</td><td>{{ c.subActivityName }}</td><td>{{ c.workTypeName }}</td><td>{{ c.activityTypeName }}</td>
+                  <td class="cat"><app-ui-select [options]="categoryOptions" [clearable]="false" [ngModel]="c.workCategory" (ngModelChange)="setStagedCategory(c, $event)" /></td>
+                  <td><button class="btn sm danger" (click)="unstage(c)" title="Remove"><app-icon name="trash" [size]="14" /></button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="muted">Preview combinations above and stage the valid rows.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="row-actions end">
+          @if (editingId()) {
+            <button class="btn outline" [disabled]="busy()" (click)="resetForm()">Cancel edit</button>
+          }
+          <button class="btn primary" [disabled]="busy() || !staged().length || !groupName.trim()" (click)="save()">
+            <app-icon name="save" [size]="16" /> {{ editingId() ? 'Save new version' : 'Create rule group' }}
+          </button>
+        </div>
+      </app-ui-panel>
+    }
+
+    <app-ui-panel heading="Rule groups" icon="layers" [flush]="true">
+      <div class="scroll">
+        <table class="table">
+          <thead><tr><th>Name</th><th>Reference</th><th class="num">Active combinations</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+          <tbody>
+            @for (g of groups(); track g.id) {
+              <tr>
+                <td><b>{{ g.name }}</b>@if (g.description) {<div class="muted small">{{ g.description }}</div>}</td>
+                <td class="small">{{ g.referenceCode || '-' }}</td>
+                <td class="num">{{ g.activeCombinations }}</td>
+                <td><app-ui-status-pill [status]="g.active ? 'ACTIVE' : 'INACTIVE'" /></td>
+                <td class="small">{{ g.updatedAt | date: 'dd MMM yyyy, HH:mm' }}</td>
+                <td class="btn-group">
+                  @if (canWrite()) {
+                    <button class="btn sm" [disabled]="!g.active" (click)="edit(g)" title="Inactive groups must be activated first"><app-icon name="edit" [size]="14" /> Edit</button>
+                    <button class="btn sm" [class.danger]="g.active" [disabled]="busy()" (click)="toggleActive(g)">{{ g.active ? 'Deactivate' : 'Activate' }}</button>
+                  }
+                  <button class="btn sm outline" (click)="showGroupHistory(g)"><app-icon name="history" [size]="14" /></button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="muted">No rule groups yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-ui-panel>
+  }
+
+  @case ('exclusions') {
+    <app-ui-panel heading="Protected exclusions ('Not covered in APO')" icon="ban"
+                  subtitle="Exclusions are evaluated before inclusion rules. Blank levels mean 'any'. Changes require an approval reference and create a new rule version.">
+      <div panelActions class="btn-group">
+        <button class="btn sm outline" (click)="toggleRetired()">{{ includeRetired() ? 'Hide retired' : 'Show retired' }}</button>
+        @if (canWrite()) {
+          <button class="btn sm primary" (click)="exclusionForm.set(!exclusionForm())"><app-icon name="plus" [size]="14" /> Add exclusion</button>
+        }
+      </div>
+
+      @if (exclusionForm()) {
+        <div class="ex-form">
+          <div class="grid4">
+            <app-ui-select label="Activity" [options]="activityOptions()" [ngModel]="exActivity" (ngModelChange)="onExActivity($event)" placeholder="Any" />
+            <app-ui-select label="Sub-activity" [options]="exSubOptions()" [ngModel]="exSub" (ngModelChange)="onExSub($event)" placeholder="Any" />
+            <app-ui-select label="Work type" [options]="exWorkTypeOptions()" [ngModel]="exWorkType" (ngModelChange)="onExWorkType($event)" placeholder="Any" />
+            <app-ui-select label="Activity type" [options]="exActivityTypeOptions()" [ngModel]="exActivityType" (ngModelChange)="exActivityType = $event" placeholder="Any" />
+          </div>
+          <div class="grid3">
+            <label class="fld">Reason<input class="input" [(ngModel)]="exReason" maxlength="1000" placeholder="Not covered in APO" /></label>
+            <label class="fld">Approval reference<input class="input" [(ngModel)]="exApproval" maxlength="200" placeholder="Order / file number" /></label>
+            <div class="row-actions end"><button class="btn primary" [disabled]="busy()" (click)="addExclusion()"><app-icon name="save" [size]="16" /> Save exclusion</button></div>
+          </div>
+        </div>
+      }
+
+      <div class="scroll">
+        <table class="table compact">
+          <thead><tr><th>#</th><th>Scope (Activity › Sub › Work type › Activity type)</th><th>Reason</th><th>Approval</th><th>Status</th><th>Version</th><th></th></tr></thead>
+          <tbody>
+            @for (x of exclusions(); track x.id) {
+              <tr>
+                <td>{{ x.id }}</td>
+                <td>{{ scope(x) }}</td>
+                <td>{{ x.reason }}@if (x.retiredReason) {<div class="muted small">Retired: {{ x.retiredReason }}</div>}</td>
+                <td class="small">{{ x.approvalReference }}@if (x.retiredApprovalReference) {<div class="muted">{{ x.retiredApprovalReference }}</div>}</td>
+                <td>
+                  <app-ui-status-pill [status]="x.active ? 'ACTIVE' : 'INACTIVE'" [text]="x.active ? 'Active' : 'Retired'" />
+                  @if (x.protectedRule) {<span class="badge"><app-icon name="lock" [size]="12" /> Protected</span>}
+                </td>
+                <td class="small">v{{ x.createdInVersionId }}@if (x.retiredInVersionId) { → v{{ x.retiredInVersionId }} }</td>
+                <td>
+                  @if (canWrite() && x.active) {
+                    <button class="btn sm danger" (click)="openRetire(x)">Retire</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="muted">No exclusions.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-ui-panel>
+  }
+
+  @case ('reference') {
+    <app-ui-panel heading="Reference classification mapping" icon="list-checks" [flush]="true"
+                  subtitle="Initial APO reference rows resolved against the PARIVESH hierarchy. Ambiguous rows are never guessed: they stay UNRESOLVED / NEEDS_CATEGORY until an admin builds the rule explicitly.">
+      <div class="scroll">
+        <table class="table compact">
+          <thead><tr><th>Code</th><th>Section</th><th>Reference activity</th><th>Category</th><th>Status</th><th>Resolution</th><th></th></tr></thead>
+          <tbody>
+            @for (r of references(); track r.referenceCode) {
+              <tr>
+                <td class="small">{{ r.referenceCode }}</td>
+                <td class="small">{{ r.section }}</td>
+                <td>{{ r.title }}</td>
+                <td class="small">{{ categoryLabel(r.workCategory) }}</td>
+                <td><app-ui-status-pill [status]="r.status" /></td>
+                <td class="small">{{ r.reason }}@if (r.resolvedCombinations) {<div class="muted">{{ r.resolvedCombinations }}</div>}</td>
+                <td>
+                  @if (canWrite() && !r.ruleGroupId && (r.status === 'RESOLVED' || r.status === 'PARTIAL')) {
+                    <button class="btn sm" [disabled]="busy()" (click)="applyReference(r)">Create rule</button>
+                  } @else if (r.ruleGroupId) {
+                    <span class="muted small">Group #{{ r.ruleGroupId }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-ui-panel>
+  }
+
+  @case ('history') {
+    <app-ui-panel heading="Rule version history" icon="history" [flush]="true" [subtitle]="versionsTotal() + ' immutable version(s); packages record the version they were generated with.'">
+      <ng-container *ngTemplateOutlet="versionTable; context: { rows: versions() }" />
+    </app-ui-panel>
+  }
+}
+
+<ng-template #versionTable let-rows="rows">
+  <div class="scroll">
+    <table class="table compact">
+      <thead><tr><th>Version</th><th>Change</th><th>Group</th><th class="num">+ / −</th><th>Re-sync</th><th>Detail / reason</th><th>When</th></tr></thead>
+      <tbody>
+        @for (v of rows; track v.id) {
+          <tr>
+            <td><b>v{{ v.id }}</b></td>
+            <td class="small">{{ v.changeType }}</td>
+            <td class="small">{{ v.ruleGroupId ? '#' + v.ruleGroupId : '-' }}</td>
+            <td class="num">+{{ v.combinationsAdded }} / −{{ v.combinationsRetired }}</td>
+            <td>{{ v.requiresResync ? 'Yes' : 'No' }}</td>
+            <td class="small">{{ v.detail }}@if (v.reason) {<div class="muted">{{ v.reason }}</div>}</td>
+            <td class="small">{{ v.createdAt | date: 'dd MMM yyyy, HH:mm' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="muted">No versions.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</ng-template>
+
+<app-ui-modal [open]="!!groupHistory()" [heading]="'History: ' + (groupHistory()?.name ?? '')" icon="history" size="lg" (closed)="groupHistory.set(null)">
+  @if (groupHistory(); as h) {
+    <ng-container *ngTemplateOutlet="versionTable; context: { rows: h.rows }" />
+  }
+</app-ui-modal>
+
+<app-ui-modal [open]="!!retiring()" heading="Retire exclusion" icon="warning" tone="danger" (closed)="retiring.set(null)">
+  @if (retiring(); as x) {
+    <p>Retiring <b>{{ scope(x) }}</b> lets matching records be stored and packaged again (if an active rule covers them).
+      @if (x.protectedRule) { This is a <b>protected</b> 'Not covered in APO' exclusion. }</p>
+    <label class="fld">Reason<input class="input" [(ngModel)]="retireReason" maxlength="1000" /></label>
+    <label class="fld">Approval reference<input class="input" [(ngModel)]="retireApproval" maxlength="200" /></label>
+  }
+  <div modalFooter class="btn-group">
+    <button class="btn" (click)="retiring.set(null)">Cancel</button>
+    <button class="btn primary" [disabled]="busy()" (click)="confirmRetire()">Retire exclusion</button>
+  </div>
+</app-ui-modal>

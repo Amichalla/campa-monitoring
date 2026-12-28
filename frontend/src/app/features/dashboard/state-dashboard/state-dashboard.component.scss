@@ -1,0 +1,26 @@
+@use 'abstracts' as *;
+
+:host { display: block; }
+
+.cols {
+  display: grid;
+  gap: space(4);
+  grid-template-columns: 1fr;
+  align-items: start;
+  @include up(lg) { grid-template-columns: minmax(0, 1fr) 280px; }
+}
+.scroll { overflow-x: auto; @include scrollbar; }
+.c { text-align: center; }
+.d { display: block; }
+a:not(.btn) { color: var(--link); }
+.red { color: var(--danger) !important; font-weight: 600; }
+.note {
+  @include flex(flex-start, flex-start, space(2));
+  background: var(--note-bg);
+  border: 1px solid #ecdca0;
+  border-radius: $radius;
+  padding: space(3) space(4);
+  font-size: .86rem;
+  .ni { color: color('warn-icon'); flex-shrink: 0; margin-top: 2px; }
+  p { margin: .3rem 0 0; }
+}

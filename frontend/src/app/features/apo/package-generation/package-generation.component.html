@@ -1,0 +1,178 @@
+<app-ui-page-banner heading="APO package generation" subtitle="Package 1 / Package 2 by activity age in the selected reference financial year (age = reference FY start − original FY start)" icon="package">
+  @if (isNational()) {
+    <a class="btn sm outline" routerLink="/apo/rules"><app-icon name="filter" [size]="16" /> Activity rules</a>
+  }
+</app-ui-page-banner>
+
+<app-ui-panel heading="Select state and reference year" icon="map-pinned">
+  <div class="toolbar">
+    <app-ui-select label="State" [options]="stateOptions()" placeholder="Select state" [ngModel]="stateId()" (ngModelChange)="onState($event)" />
+    <app-ui-select label="Reference financial year" [options]="fyOptions" [clearable]="false" [ngModel]="fy()" (ngModelChange)="onFy($event)" />
+    <app-ui-input label="Monitoring % (optional)" type="number" [min]="50" [max]="100" placeholder="From contract" hint="Minimum 50%" [ngModel]="samplePercent()" (ngModelChange)="samplePercent.set($event)" />
+    <button class="btn primary" [disabled]="!stateId() || !fy() || busy() || (job() && job()!.status !== 'COMPLETED' && job()!.status !== 'FAILED')" (click)="generate()">
+      <app-icon name="play" [size]="16" /> Generate packages
+    </button>
+    <button class="btn outline" [disabled]="!stateId() || busy()" (click)="refresh()"><app-icon name="refresh" [size]="16" /> Refresh</button>
+  </div>
+
+  @if (policyRows().length) {
+    <table class="table compact policy">
+      <thead><tr><th>Category</th><th>Package 1 (age in years)</th><th>Package 2 (age in years)</th></tr></thead>
+      <tbody>
+        @for (p of policyRows(); track p.category) {
+          <tr><td>{{ p.category }}</td><td>{{ p.p1 }}</td><td>{{ p.p2 }}</td></tr>
+        }
+      </tbody>
+    </table>
+    <p class="muted small">Policy version {{ policy()?.policyVersionId }}. Ages are computed from the record's original financial year, never from sync or insert dates.</p>
+  }
+</app-ui-panel>
+
+@if (stateId()) {
+  <div class="two">
+    <app-ui-panel heading="PARIVESH synchronisation" icon="refresh">
+      <div panelActions>
+        <button class="btn sm outline" [disabled]="busy() || sync()?.status === 'PENDING' || sync()?.status === 'RUNNING'" (click)="requestSync()">
+          <app-icon name="refresh" [size]="14" /> Sync now
+        </button>
+      </div>
+      @if (sync(); as s) {
+        <dl class="kv">
+          <dt>Status</dt><dd><app-ui-status-pill [status]="s.status || 'PENDING'" [text]="s.status ? null : 'Never synced'" /></dd>
+          <dt>Stored matching records</dt><dd>{{ s.localRecordCount | number }}</dd>
+          <dt>Last success</dt><dd>{{ s.lastSuccessAt ? (s.lastSuccessAt | date: 'dd MMM yyyy, HH:mm') : '-' }}</dd>
+          <dt>Rule version</dt><dd>synced v{{ s.lastSuccessRuleVersionId ?? '-' }} / current v{{ s.currentRuleVersionId }}</dd>
+          <dt>Fresh</dt><dd>{{ s.fresh ? 'Yes' : 'No' }}@if (s.resyncRequired) { <span class="badge">Re-sync required (rules changed)</span> }</dd>
+          @if (s.lastError) { <dt>Last error</dt><dd class="err">{{ s.lastError }}</dd> }
+        </dl>
+        @if (s.lastRun; as r) {
+          <p class="muted small">
+            Last run #{{ r.id }} ({{ r.status }}): {{ r.recordsRead | number }} read →
+            {{ r.excludedByMarker + r.excludedByRule | number }} excluded, {{ r.notMatched | number }} not matching,
+            <b>{{ r.matched | number }} matched</b> ({{ r.inserted | number }} new, {{ r.updated | number }} updated, {{ r.unchanged | number }} unchanged)
+            in {{ r.batches }} batch(es); {{ r.markedStale | number }} marked stale.
+          </p>
+        }
+      }
+    </app-ui-panel>
+
+    <app-ui-panel heading="Generation job" icon="hourglass">
+      @if (job(); as j) {
+        <dl class="kv">
+          <dt>Job</dt><dd>#{{ j.id }} · {{ j.stateName }} · {{ j.referenceFinancialYear }}</dd>
+          <dt>Status</dt><dd><app-ui-status-pill [status]="j.status" /> <span class="muted small">{{ phaseLabel(j.phase) }}</span></dd>
+          <dt>Package 1</dt><dd>{{ j.package1Count | number }}</dd>
+          <dt>Package 2</dt><dd>{{ j.package2Count | number }}</dd>
+          <dt>Versions</dt><dd>rules v{{ j.ruleVersionId }} · policy v{{ j.policyVersionId }}@if (j.dataWatermarkRunId) { · sync run #{{ j.dataWatermarkRunId }} }</dd>
+          @if (j.staleData) { <dt>Data</dt><dd><span class="badge">Generated from stale local data</span></dd> }
+          @if (j.error) { <dt>Error</dt><dd class="err">{{ j.error }}</dd> }
+        </dl>
+        <button class="btn sm outline" (click)="showAudit(j)"><app-icon name="file-search" [size]="14" /> Audit trail</button>
+      } @else {
+        <p class="muted">No job selected. Generate packages, or open one from the job list below.</p>
+      }
+    </app-ui-panel>
+  </div>
+
+  <app-ui-panel [heading]="'Packages for ' + fy()" icon="package" [flush]="true">
+    <table class="table">
+      <thead><tr><th>Package</th><th>Type</th><th class="num">Activities (sample)</th><th class="num">Plantation</th><th class="num">Civil / Other</th><th>Versions</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        @for (p of packages(); track p.id) {
+          <tr [class.sel]="selected()?.id === p.id">
+            <td><b>{{ p.packageName }}</b><div class="muted small">{{ p.createdAt | date: 'dd MMM yyyy, HH:mm' }}</div></td>
+            <td>{{ p.packageType === 'PACKAGE_1' ? 'Package 1' : 'Package 2' }}</td>
+            <td class="num">{{ p.activityCount | number }}
+              @if (p.samplePercent < 100) { <div class="muted small">{{ p.samplePercent }}% of {{ p.eligibleCount | number }} eligible</div> }
+            </td>
+            <td class="num">{{ p.plantationCount | number }}</td>
+            <td class="num">{{ p.civilOtherCount | number }}</td>
+            <td class="small">rules v{{ p.ruleVersionId }} · policy v{{ p.policyVersionId }}</td>
+            <td><app-ui-status-pill [status]="p.status" /></td>
+            <td><button class="btn sm" [disabled]="p.status !== 'COMPLETED'" (click)="openPackage(p)">Activities <app-icon name="arrow-right" [size]="14" /></button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="muted">No packages generated for this state and year yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </app-ui-panel>
+
+  @if (selected(); as p) {
+    <app-ui-panel [heading]="p.packageName" icon="table" [flush]="true" [subtitle]="(rows()?.totalElements ?? 0) + ' activities'">
+      <div panelActions class="btn-group">
+        <button class="btn sm" [disabled]="page() === 0" (click)="openPackage(p, page() - 1)"><app-icon name="chevron-left" [size]="14" /></button>
+        <span class="small">Page {{ page() + 1 }} / {{ pages() }}</span>
+        <button class="btn sm" [disabled]="page() + 1 >= pages()" (click)="openPackage(p, page() + 1)"><app-icon name="chevron-right" [size]="14" /></button>
+        <button class="btn sm outline" (click)="selected.set(null)"><app-icon name="x" [size]="14" /></button>
+      </div>
+      <div class="scroll">
+        <table class="table compact">
+          <thead><tr><th>PARIVESH id</th><th>Work</th><th>Division</th><th>Activity › Sub › Work type</th><th>Activity type</th><th>Category</th><th>Original FY</th><th class="num">Age</th><th class="num">Quantity</th><th class="num">Cost</th></tr></thead>
+          <tbody>
+            @for (r of rows()?.content ?? []; track r.progressActivityId) {
+              <tr>
+                <td>{{ r.externalProgressId }}</td>
+                <td class="small">{{ r.workCode || r.workId }}</td>
+                <td class="small">{{ r.divisionName || '-' }}</td>
+                <td class="small">{{ r.activityName }} › {{ r.subActivityName }} › {{ r.workTypeName }}</td>
+                <td>{{ r.activityTypeName }}</td>
+                <td class="small">{{ categoryLabel(r.workCategory) }}</td>
+                <td>{{ r.originalFinancialYear }}</td>
+                <td class="num">{{ r.activityAge }}</td>
+                <td class="num">{{ r.quantity ?? '-' }}</td>
+                <td class="num">{{ r.costing != null ? (r.costing | number: '1.0-2') : '-' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="10" class="muted">No activities in this package.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-ui-panel>
+  }
+
+  <app-ui-panel heading="Recent generation jobs" icon="history" [flush]="true">
+    <table class="table compact">
+      <thead><tr><th>Job</th><th>Year</th><th>Status</th><th class="num">P1</th><th class="num">P2</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        @for (j of jobs(); track j.id) {
+          <tr>
+            <td>#{{ j.id }}</td>
+            <td>{{ j.referenceFinancialYear }}</td>
+            <td><app-ui-status-pill [status]="j.status" /> <span class="muted small">{{ phaseLabel(j.phase) }}</span></td>
+            <td class="num">{{ j.package1Count | number }}</td>
+            <td class="num">{{ j.package2Count | number }}</td>
+            <td class="small">{{ j.createdAt | date: 'dd MMM yyyy, HH:mm' }}</td>
+            <td class="btn-group">
+              <button class="btn sm" (click)="viewJob(j)">View</button>
+              <button class="btn sm outline" (click)="showAudit(j)"><app-icon name="file-search" [size]="14" /></button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="muted">No jobs yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </app-ui-panel>
+}
+
+<app-ui-modal [open]="!!audit()" [heading]="'Audit: job #' + (audit()?.job?.id ?? '')" icon="file-search" size="lg" (closed)="audit.set(null)">
+  @if (audit(); as a) {
+    <table class="table compact">
+      <thead><tr><th>When</th><th>Event</th><th>Package</th><th>Detail</th></tr></thead>
+      <tbody>
+        @for (e of a.rows; track e.id) {
+          <tr>
+            <td class="small">{{ e.createdAt | date: 'dd MMM, HH:mm:ss' }}</td>
+            <td>{{ e.event }}</td>
+            <td>{{ e.packageId ? '#' + e.packageId : '-' }}</td>
+            <td class="small">{{ e.detail }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" class="muted">No audit entries.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</app-ui-modal>

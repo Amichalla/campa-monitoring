@@ -1,0 +1,65 @@
+<div class="dt">
+  <div class="dt-toolbar no-print">
+    <input class="dt-search" type="search" [placeholder]="'Search ' + (title() || '')" [ngModel]="q()" (ngModelChange)="q.set($event); page.set(0)" />
+    <span class="dt-count">{{ filtered().length }} record(s)</span>
+    <span class="spacer"></span>
+    <div class="btn-group">
+      <button class="btn sm" (click)="excel()" [disabled]="busy()" title="Excel with Pivot"><app-icon name="excel" /> Excel</button>
+      <button class="btn sm" (click)="pdf()" [disabled]="busy()" title="PDF"><app-icon name="pdf" /> PDF</button>
+      <button class="btn sm" (click)="csv()" title="CSV">CSV</button>
+      <button class="btn sm" (click)="copy()" title="Copy to clipboard"><app-icon name="copy" /> Copy</button>
+      <button class="btn sm" (click)="print()" title="Print"><app-icon name="print" /> Print</button>
+    </div>
+  </div>
+  <div class="dt-scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          @for (c of columns(); track c.key) {
+            <th [style.width]="c.width" [class.hide-m]="c.hideMobile" (click)="sortBy(c.key)" class="sortable">
+              {{ c.label }}
+              @if (sortKey() === c.key) { <app-icon [name]="sortDir() === 1 ? 'chevron-up' : 'chevron-down'" /> }
+            </th>
+          }
+          @if (actions) { <th class="no-print">Actions</th> }
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of pageRows(); track $index) {
+          <tr (click)="rowClick.emit(r)" [class.clickable]="clickable()">
+            @for (c of columns(); track c.key) {
+              <td [class.hide-m]="c.hideMobile" [attr.data-label]="c.label">
+                @switch (c.type) {
+                  @case ('badge') { <span class="badge" [class]="'badge s-' + val(r, c)">{{ pretty(val(r, c)) }}</span> }
+                  @case ('score') {
+                    @if (val(r, c) != null) { <span class="score-pill" [style.--s]="val(r, c)">{{ val(r, c) | number: '1.1-2' }}</span> } @else { - }
+                  }
+                  @case ('date') { {{ val(r, c) ? (val(r, c) | date: 'dd MMM yyyy') : '-' }} }
+                  @case ('number') { {{ val(r, c) ?? '-' }} }
+                  @default { {{ val(r, c) ?? '' }} }
+                }
+              </td>
+            }
+            @if (actions) {
+              <td class="no-print actions" (click)="$event.stopPropagation()">
+                <ng-container *ngTemplateOutlet="actions; context: { $implicit: r }" />
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr><td [attr.colspan]="columns().length + (actions ? 1 : 0)" class="empty">{{ emptyText() }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (pages() > 1) {
+    <div class="dt-pager no-print">
+      <button class="btn sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">‹ Prev</button>
+      <span>Page {{ page() + 1 }} / {{ pages() }}</span>
+      <button class="btn sm" [disabled]="page() >= pages() - 1" (click)="page.set(page() + 1)">Next ›</button>
+      <select [ngModel]="pageSize()" (ngModelChange)="pageSize.set(+$event); page.set(0)">
+        <option [value]="10">10</option><option [value]="25">25</option><option [value]="50">50</option><option [value]="100">100</option>
+      </select>
+    </div>
+  }
+</div>

@@ -1,0 +1,51 @@
+// =============================================================================
+// Breakpoints (mobile-first). Field users are mostly on phones, officers on
+// laptops / large monitors in the control room.
+// =============================================================================
+@use 'sass:map';
+
+$breakpoints: (
+  'xs': 0,
+  'sm': 576px,   // large phones
+  'md': 768px,   // tablets portrait
+  'lg': 1024px,  // tablets landscape / small laptops
+  'xl': 1280px,  // desktops
+  'xxl': 1536px, // wide monitors (design reference width)
+);
+
+@function bp($name) {
+  @if not map.has-key($breakpoints, $name) {
+    @error "Unknown breakpoint `#{$name}`. Use one of #{map.keys($breakpoints)}.";
+  }
+  @return map.get($breakpoints, $name);
+}
+
+/// Styles for viewports >= breakpoint.  @include up(md) { ... }
+@mixin up($name) {
+  $min: bp($name);
+  @if $min == 0 {
+    @content;
+  } @else {
+    @media (min-width: $min) { @content; }
+  }
+}
+
+/// Styles for viewports < breakpoint.  @include down(md) { ... }
+@mixin down($name) {
+  @media (max-width: bp($name) - .02px) { @content; }
+}
+
+/// Styles between two breakpoints.  @include between(sm, lg) { ... }
+@mixin between($lower, $upper) {
+  @media (min-width: bp($lower)) and (max-width: bp($upper) - .02px) { @content; }
+}
+
+/// Touch devices (coarse pointer) — bigger hit areas.
+@mixin touch {
+  @media (hover: none) and (pointer: coarse) { @content; }
+}
+
+/// Installed PWA (iOS "Add to Home Screen" / Android standalone).
+@mixin standalone {
+  @media (display-mode: standalone) { @content; }
+}

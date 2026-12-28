@@ -1,0 +1,8 @@
+<div class="donut-wrap">
+  <div class="donut" [style.background]="gradient()"><div class="hole"><b>{{ total() }}</b><small>{{ caption() }}</small></div></div>
+  <ul class="legend">
+    @for (d of data(); track d.label; let i = $index) {
+      <li><i [style.background]="d.color || palette[i % palette.length]"></i>{{ d.label }} <b>{{ d.value }}</b></li>
+    }
+  </ul>
+</div>

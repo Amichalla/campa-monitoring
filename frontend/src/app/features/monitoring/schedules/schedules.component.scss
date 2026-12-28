@@ -1,0 +1,16 @@
+@use 'abstracts' as *;
+
+:host { display: block; }
+.scroll { overflow-x: auto; @include scrollbar; }
+.d { display: block; }
+.link { color: var(--link); @include flex(center, flex-start, .2rem); }
+.act { white-space: nowrap; .btn + .btn { margin-left: .3rem; } }
+.rev td { background: var(--info-bg); font-size: .85rem; }
+.rev ol { margin: .4rem 0 0; padding-left: 1.2rem; }
+.grid {
+  display: grid;
+  gap: space(3);
+  grid-template-columns: 1fr;
+  @include up(md) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .full { grid-column: 1 / -1; }
+}

@@ -1,0 +1,22 @@
+@use 'abstracts' as *;
+
+:host { display: block; margin-bottom: space(4); }
+
+.band {
+  @include title-band;
+  @include flex(center, flex-start, .9rem);
+  flex-wrap: wrap;
+  padding: .85rem 1.1rem;
+  .ic { color: var(--brand); line-height: 0; }
+  .tt { flex: 1; min-width: 200px; }
+  h1 { margin: 0; font-size: 1.55rem; font-weight: 600; color: var(--ink); letter-spacing: -.01em; }
+  p { margin: .1rem 0 0; color: var(--ink-soft, var(--muted)); font-size: .98rem; }
+  .acts { @include flex(center, flex-end, .5rem); flex-wrap: wrap; &:empty { display: none; } }
+
+  @include down(md) {
+    padding: .7rem .8rem;
+    h1 { font-size: 1.2rem; }
+    p { font-size: .85rem; }
+    .ic { display: none; }
+  }
+}

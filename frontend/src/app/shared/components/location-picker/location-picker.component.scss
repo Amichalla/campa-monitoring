@@ -1,0 +1,19 @@
+@use 'abstracts' as *;
+
+:host {
+  display: block;
+
+  &.compact {
+    display: contents;
+  }
+}
+
+.loc {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+
+  &.compact {
+    display: contents;
+  }
+}

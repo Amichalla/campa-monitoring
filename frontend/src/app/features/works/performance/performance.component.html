@@ -1,0 +1,39 @@
+<div class="page-head">
+  <div><h2>Inspector scores &amp; weightage</h2>
+    <p class="muted">Person-wise workload weightage and quality of site inspections on CAMPA APO works.</p></div>
+  <div class="actions">
+    <select [(ngModel)]="fy" (ngModelChange)="load()"><option value="">All years</option>@for (y of years; track y) { <option [value]="y">{{ y }}</option> }</select>
+    <input placeholder="State" [(ngModel)]="state" (keyup.enter)="load()" style="max-width:160px" />
+  </div>
+</div>
+
+@if (rows().length) {
+  <div class="podium">
+    @for (p of top(); track p.userId; let i = $index) {
+      <div class="card pod" [class]="'pod p' + i">
+        <div class="medal"><app-icon name="trophy" /> #{{ i + 1 }}</div>
+        <b>{{ p.name }}</b><small class="muted">{{ p.role }}@if (p.teamLead) { · TL {{ p.teamLead }}}</small>
+        <div class="pi">{{ p.performanceIndex ?? '–' }}<small>/100</small></div>
+        <span class="grade">{{ p.grade || 'Not scored' }}</span>
+        <small>{{ p.approved + p.submitted }} done · weighted {{ p.weightedScore ?? '–' }}/5 · {{ p.weightagePct }}% workload</small>
+      </div>
+    }
+  </div>
+}
+
+<app-data-table title="Inspector performance" [columns]="cols" [rows]="rows()"
+  [pivot]="{ rows: ['role'], values: [{ key: 'assigned', fn: 'sum' }, { key: 'workloadPoints', fn: 'sum' }, { key: 'performanceIndex', fn: 'average' }] }" />
+
+<div class="card how">
+  <h3><app-icon name="info" /> How the numbers are calculated</h3>
+  <ol>
+    <li><b>Work weightage</b> (per APO work, 1–4.5) = 1 + min(2, National CAMPA fund ₹ lakh ÷ 25) + min(1, 0.25 × (activities − 1)) + 0.5 if area ≥ 10 ha.
+      Bigger, costlier, multi-activity works carry more weight.</li>
+    <li><b>Workload weightage %</b> = sum of the weightage of works assigned to the person ÷ total weightage of all works assigned in scope.</li>
+    <li><b>Inspection composite score</b> (0–5) = 35% log-frame indicators + 30% activity-wise ground verification (verified ÷ reported)
+      + 15% physical progress + 10% fund utilisation + 10% quality of work (Good / Satisfactory / Poor). Missing parts are re-weighted.</li>
+    <li><b>Weighted score</b> = Σ(composite score × work weight) ÷ Σ(work weight) over the person's scored inspections.</li>
+    <li><b>Performance index</b> (0–100) = 60 × weighted score ÷ 5 + 25 × completion rate + 15 × first-time-right rate (approved without being returned).
+      Grades: ≥ 85 Outstanding, ≥ 70 Very Good, ≥ 55 Good, ≥ 40 Average, otherwise Needs improvement.</li>
+  </ol>
+</div>

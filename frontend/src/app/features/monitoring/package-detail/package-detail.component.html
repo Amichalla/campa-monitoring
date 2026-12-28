@@ -1,0 +1,345 @@
+@if (error()) {
+  <div class="alert err">{{ error() }} <button class="link" (click)="load()">Retry</button></div>
+}
+
+@if (pkg(); as p) {
+  <app-ui-page-banner [heading]="p.stateName + ' - Package ' + p.packageNo" [subtitle]="'Financial Year ' + p.cycle + (p.entityName ? ' | ' + p.entityName : '')" icon="package">
+    <a class="btn sm outline" routerLink="/packages"><app-icon name="arrow-left" [size]="16" /> All packages</a>
+    <button class="btn sm outline no-print" (click)="print()"><app-icon name="print" [size]="16" /> Print</button>
+    @if (canAddSites()) {
+      <button class="btn sm primary no-print" (click)="openAddSites()"><app-icon name="plus" [size]="16" /> Add sites</button>
+    }
+  </app-ui-page-banner>
+
+  <section class="summary">
+    <div class="card">
+      <div class="row1">
+        <app-ui-status-pill [status]="p.status" [text]="p.statusLabel" />
+        @if (p.readOnly) { <span class="ro"><app-icon name="lock" [size]="14" /> Closed - read only</span> }
+      </div>
+      <dl>
+        <div><dt>Selection date</dt><dd>{{ (p.selectionDate | date: 'dd MMM y') || '-' }}</dd></div>
+        <div><dt>Selected on</dt><dd>{{ (p.selectedAt | date: 'dd MMM y, HH:mm') || '-' }}</dd></div>
+        <div><dt>Initiated</dt><dd>@if (p.initiatedAt) { {{ p.initiatedAt | date: 'dd MMM y, HH:mm' }} <small class="muted">by {{ p.initiatedByName }}</small> } @else { - }</dd></div>
+        <div><dt>Online submission</dt><dd>{{ (p.submittedAt | date: 'dd MMM y, HH:mm') || '-' }}</dd></div>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="big"><b>{{ p.siteCount }}</b><span>works/sites assigned</span></div>
+      @if (p.locationsRevealed) {
+        <div class="bar">
+          <i class="c" [style.width.%]="p.siteCount ? (p.completed * 100) / p.siteCount : 0"></i>
+          <i class="u" [style.width.%]="p.siteCount ? (p.unableToVisit * 100) / p.siteCount : 0"></i>
+        </div>
+        <ul class="legend">
+          <li><i class="c"></i>Completed {{ p.completed }}</li>
+          <li><i class="u"></i>Unable to Visit {{ p.unableToVisit }}</li>
+          <li><i></i>Pending {{ p.pending }}</li>
+          <li class="pct">{{ pct() }}% finalised</li>
+        </ul>
+        <small class="muted">{{ p.divisionCount }} division(s)</small>
+      } @else {
+        <p class="muted small"><app-icon name="lock" [size]="14" /> Work and location details are disclosed only after the package is initiated.</p>
+      }
+    </div>
+  </section>
+
+  @if (actions().has('INITIATE')) {
+    <div class="callout">
+      <span class="ci"><app-icon name="warning" [size]="22" /></span>
+      <div><b>Initiate this package to start monitoring</b><p>{{ initiationWarning }}</p></div>
+      <button class="btn primary" [disabled]="busy()" (click)="initiate()"><app-icon name="rocket" [size]="16" /> Initiate Process</button>
+    </div>
+  }
+
+  @if (actions().has('DISTRIBUTE') && unassigned() > 0) {
+    <div class="callout">
+      <span class="ci"><app-icon name="users" [size]="22" /></span>
+      <div><b>{{ unassigned() }} work(s)/site(s) not assigned to a field enumerator</b>
+        <p>Works are shared equally among the field enumerators of the same division (State/UT pool when a division has none). Add field enumerators in Team &amp; Users, then distribute.</p></div>
+      <button class="btn primary" [disabled]="busy()" (click)="distribute()"><app-icon name="users" [size]="16" /> Distribute to field enumerators</button>
+    </div>
+  }
+
+  @if (actions().has('SUBMIT')) {
+    <app-ui-panel heading="Final Online Data Submission" subtitle="One common OTP is sent to the registered mobile and email" icon="shield">
+      <ol class="steps">
+        <li [class.done]="check()?.ready">
+          <b>Completeness check</b>
+          <p class="muted small">Every work/site must be Completed or Unable to Visit, with evidence uploaded and synchronised.</p>
+          <button class="btn sm" [disabled]="busy()" (click)="checkCompleteness()"><app-icon name="list-checks" [size]="15" /> Run check</button>
+          @if (check(); as c) {
+            @if (c.ready) {
+              <p class="ok"><app-icon name="check-circle" [size]="15" /> All {{ c.total }} works/sites are final ({{ c.completed }} completed, {{ c.unableToVisit }} unable to visit).</p>
+            } @else {
+              <div class="alert warn">
+                {{ c.pending }} of {{ c.total }} works/sites are pending:
+                <ul class="pend">
+                  @for (s of c.pendingSites.slice(0, 10); track s.id) {
+                    <li>{{ s.divisionName }} - {{ s.activityName || s.logframeCode }} ({{ s.workCode || s.workId }}): <b>{{ s.status }}</b>
+                      @if (s.evidenceStatus === 'OUTSIDE_BOUNDARY' && !s.evidenceReason) { - reason for outside-boundary evidence missing }</li>
+                  }
+                </ul>
+                @if (c.pendingSites.length > 10) { <small>and {{ c.pendingSites.length - 10 }} more</small> }
+              </div>
+            }
+          }
+        </li>
+        <li [class.done]="!!otpSent()" [class.off]="!check()?.ready">
+          <b>Generate OTP</b>
+          <p class="muted small">The same OTP goes to the registered mobile number and email of the main account holder.</p>
+          <button class="btn sm" [disabled]="busy() || !check()?.ready" (click)="sendOtp()"><app-icon name="send" [size]="15" /> {{ otpSent() ? 'Resend OTP' : 'Send OTP' }}</button>
+          @if (otpSent(); as o) {
+            <p class="small">Sent to <b>{{ o.sentTo }}</b>, valid for {{ o.expiresInSeconds / 60 | number: '1.0-0' }} minutes.
+              @if (o.devCode) { <span class="dev">Test environment OTP: <code>{{ o.devCode }}</code></span> }
+            </p>
+          }
+        </li>
+        <li [class.off]="!otpSent()">
+          <b>Submit and lock</b>
+          <div class="otp">
+            <app-ui-input [(ngModel)]="otp" placeholder="6 digit OTP" inputmode="numeric" [maxlength]="6" autocomplete="one-time-code" icon="key" />
+            <button class="btn primary" [disabled]="busy() || !otpSent()" (click)="submitOnline()"><app-icon name="lock" [size]="15" /> Submit final data</button>
+          </div>
+        </li>
+      </ol>
+    </app-ui-panel>
+  }
+
+  @if (p.locationsRevealed) {
+    <app-ui-panel heading="Assigned Works / Sites" [subtitle]="sites().length + ' of ' + (d()?.sites?.length ?? 0) + ' shown'" icon="map-pinned" [flush]="true">
+      <span panelActions class="acts no-print">
+        <button class="btn sm" (click)="exportSites('excel')"><app-icon name="excel" [size]="15" /> Excel</button>
+        <button class="btn sm" (click)="exportSites('pdf')"><app-icon name="pdf" [size]="15" /> PDF</button>
+      </span>
+      <div class="filters no-print">
+        <app-ui-input icon="search" placeholder="Search division, activity, work" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+        <app-ui-select [options]="siteStatuses" placeholder="All statuses" [ngModel]="siteStatus()" (ngModelChange)="siteStatus.set($event)" />
+      </div>
+      @if (pendingApprovals(); as n) {
+        <div class="alert no-print appr-bar"><app-icon name="check-circle" [size]="16" />
+          <b>{{ n }}</b> submitted activity form{{ n > 1 ? 's' : '' }} waiting for your approval. Once approved they show under <b>Monitored Activities</b> for National, CEO, State/UT and DFO.
+          <button class="btn sm" (click)="siteStatus.set('TO_APPROVE')">Show them</button></div>
+      }
+      <div class="scroll">
+        <table class="table compact">
+          <thead>
+            <tr><th>Division</th><th>Activity / Log frame</th><th>Work</th><th>Assigned to</th><th>Stratum</th><th>Location</th><th>Status</th><th>Evidence</th><th class="no-print">Action</th></tr>
+          </thead>
+          <tbody>
+            @for (s of sites(); track s.id) {
+              <tr>
+                <td>{{ s.divisionName || '-' }}</td>
+                <td>{{ s.activityName || '-' }}<small class="muted d">{{ s.logframeCode }}{{ s.workTypeName ? ' | ' + s.workTypeName : '' }}</small>
+                  @if (s.activities?.length) {
+                    <button type="button" class="acts-tg" (click)="toggleActs(s)" [attr.aria-expanded]="expanded().has(s.id)">
+                      <app-icon [name]="expanded().has(s.id) ? 'chevron-up' : 'chevron-down'" [size]="13" />
+                      {{ actsDone(s) }}/{{ s.activities!.length }} activity forms
+                    </button>
+                  }
+                </td>
+                <td>{{ s.workCode || s.workId }}</td>
+                <td>@if (s.assignedToName) { {{ s.assignedToName }} } @else { <span class="muted">Not assigned</span> }</td>
+                <td><span class="badge">{{ s.stratum === 'NON_ICME' ? 'Non ICM&E' : s.stratum === 'ICME' ? 'ICM&E' : 'Pool' }}</span></td>
+                <td>
+                  @if (s.latitude != null) {
+                    <a [href]="mapUrl(s)" target="_blank" rel="noopener">{{ s.latitude | number: '1.4-4' }}, {{ s.longitude | number: '1.4-4' }}</a>
+                  } @else { - }
+                </td>
+                <td>
+                  <app-ui-status-pill [status]="s.status" [text]="siteStatusText(s.status)" />
+                  @if (approvedCount(s); as n) { <small class="ok d"><app-icon name="check-circle" [size]="12" /> {{ n }}/{{ s.activities!.length }} TL approved</small> }
+                  @if (s.unableReason) { <small class="muted d" [title]="s.unableReason">{{ s.unableReason }}</small> }
+                </td>
+                <td>
+                  @if (s.evidenceStatus === 'OUTSIDE_BOUNDARY') {
+                    <span class="ev warn" [title]="s.evidenceReason || 'Reason required'"><app-icon name="warning" [size]="14" /> Outside boundary</span>
+                    @if (!s.evidenceReason) { <small class="red d">Reason required</small> }
+                  } @else if (s.evidenceStatus === 'REJECTED') {
+                    <span class="ev red"><app-icon name="x-circle" [size]="14" /> Rejected</span>
+                  } @else if (s.evidenceStatus === 'VALID') {
+                    <span class="ev ok"><app-icon name="check-circle" [size]="14" /> Valid</span>
+                  } @else {
+                    <span class="muted">-</span>
+                  }
+                </td>
+                <td class="no-print act">
+                  @if (toApprove(s); as pend) {
+                    @if (pend.length) {
+                      <button class="btn sm primary" [disabled]="busy()" (click)="approveForms(pend)"
+                        [title]="'Approve ' + pend.length + ' submitted activity form(s) of this work'">
+                        <app-icon name="check-circle" [size]="14" /> Approve{{ pend.length > 1 ? ' (' + pend.length + ')' : '' }}</button>
+                    }
+                  }
+                  @if (s.inspectionId && !actions().has('FIELD_WORK')) {
+                    <a class="btn sm" [routerLink]="['/inspections', s.inspectionId]">View form</a>
+                  }
+                  @if (actions().has('FIELD_WORK') && s.status !== 'UNABLE_TO_VISIT') {
+                    <button class="btn sm primary" [disabled]="busy()" (click)="openForm(s)">
+                      {{ s.status === 'COMPLETED' ? 'View form' : s.inspectionId ? 'Continue form' : 'Submit form' }}
+                    </button>
+                    @if (s.status !== 'COMPLETED') {
+                      <button class="btn sm danger" [disabled]="busy()" (click)="startUnable(s)">Unable to visit</button>
+                    }
+                    @if (s.evidenceStatus === 'OUTSIDE_BOUNDARY') {
+                      <button class="btn sm" (click)="flagEvidence(s)">{{ s.evidenceReason ? 'Edit reason' : 'Add reason' }}</button>
+                    }
+                  }
+                </td>
+              </tr>
+              @if (expanded().has(s.id)) {
+                <tr class="acts-row">
+                  <td colspan="9">
+                    <ol class="site-acts">
+                      @for (a of s.activities; track a.id) {
+                        <li>
+                          <span class="seq">{{ a.seq }}</span>
+                          <span class="nm"><b>{{ a.activityName }}</b>
+                            @if (a.description) { <small>{{ a.description }}</small> }
+                            <small class="muted">{{ a.logframeCode ? a.logframeCode + ' · ' + a.logframeName : 'No log frame mapped yet (National: Activity ↔ form mapping)' }}</small>
+                          </span>
+                          <app-ui-status-pill [status]="a.inspectionStatus === 'APPROVED' ? 'APPROVED' : a.inspectionStatus === 'RETURNED' ? 'RETURNED' : a.status"
+                            [text]="a.inspectionStatus === 'APPROVED' ? null : a.inspectionStatus === 'RETURNED' ? null : siteStatusText(a.status)" />
+                          @if (a.score != null) { <span class="sc">{{ a.score | number: '1.0-1' }}</span> } @else { <span></span> }
+                          <span class="a-acts">
+                          @if (toApprove(s).includes(a)) {
+                            <button class="btn sm primary" [disabled]="busy()" (click)="approveForms([a])"><app-icon name="check-circle" [size]="14" /> Approve</button>
+                          }
+                          @if (actions().has('FIELD_WORK') && s.status !== 'UNABLE_TO_VISIT') {
+                            <button class="btn sm" [class.primary]="!toApprove(s).includes(a)" [disabled]="busy()" (click)="openForm(s, a.id)">{{ a.inspectionId ? (a.status === 'COMPLETED' ? 'View form' : 'Continue form') : 'Open form' }}</button>
+                          } @else if (a.inspectionId && (auth.isTpme() || a.inspectionStatus === 'APPROVED')) {
+                            <a class="btn sm" [routerLink]="['/inspections', a.inspectionId]">View form</a>
+                          } @else if (a.inspectionId) {
+                            <small class="muted">Visible after TL approval</small>
+                          }
+                          </span>
+                        </li>
+                      }
+                    </ol>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="9"><app-ui-empty-state icon="map-pinned" heading="No matching sites" /></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-ui-panel>
+  }
+
+  @if (showReports()) {
+    <section id="reports" class="reports">
+      @for (g of reportsByType(); track g.type) {
+        <app-ui-panel [heading]="g.label" icon="file-text" [flush]="true">
+          @if (canUpload(g.type)) {
+            <div class="upload no-print">
+              <app-ui-file-upload accept="application/pdf,.pdf" [maxSizeMb]="50" label="Upload signed / scanned report (PDF, max 50 MB)"
+                hint="Typed or handwritten report, scanned as a single PDF" (files)="pickReport(g.type, $event)" />
+              @if (reportFile()[g.type]; as f) {
+                <div class="picked">
+                  <app-icon name="pdf" [size]="16" /> {{ f.name }} <small class="muted">{{ fileSize(f.size) }}</small>
+                  <button class="btn sm primary" [disabled]="busy()" (click)="uploadReport(g.type)"><app-icon name="send" [size]="15" /> Submit to State/UT</button>
+                </div>
+              }
+            </div>
+          }
+          <div class="scroll">
+            <table class="table compact">
+              <thead><tr><th>Version</th><th>File</th><th>Uploaded</th><th>Status</th><th>Review</th><th class="no-print"></th></tr></thead>
+              <tbody>
+                @for (r of g.versions; track r.id; let first = $first) {
+                  <tr [class.latest]="first">
+                    <td>v{{ r.version }} @if (first) { <small class="muted">(latest)</small> }</td>
+                    <td><button class="link" (click)="download(r)"><app-icon name="pdf" [size]="14" /> {{ r.fileName }}</button><small class="muted d">{{ fileSize(r.sizeBytes) }}</small></td>
+                    <td>{{ r.uploadedAt | date: 'dd MMM y, HH:mm' }}<small class="muted d">{{ r.uploadedByName }}</small></td>
+                    <td><app-ui-status-pill [status]="r.status" /></td>
+                    <td>
+                      @if (r.reviewedAt) { {{ r.reviewedAt | date: 'dd MMM y' }} <small class="muted d">{{ r.reviewedByName }}</small> }
+                      @if (r.remarks) { <small class="remarks d">"{{ r.remarks }}"</small> }
+                    </td>
+                    <td class="no-print act">
+                      @if (canReview(r, first)) {
+                        <button class="btn sm primary" [disabled]="busy()" (click)="approve(r)"><app-icon name="check" [size]="14" /> Approve</button>
+                        <button class="btn sm danger" [disabled]="busy()" (click)="returnReport(r)"><app-icon name="undo" [size]="14" /> Return</button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6" class="muted center">Not uploaded yet</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </app-ui-panel>
+      }
+    </section>
+  }
+
+  @if (!auth.isNational()) {
+  <app-ui-panel heading="Activity Log" subtitle="Who did what and when" icon="history">
+    <ol class="trail">
+      @for (e of d()?.events ?? []; track e.id) {
+        <li>
+          <span class="dot"></span>
+          <div>
+            <b>{{ eventLabel(e.action) }}</b>
+            @if (e.detail) { <span class="muted"> - {{ e.detail }}</span> }
+            <small class="d muted">{{ e.at | date: 'dd MMM y, HH:mm' }} &middot; {{ e.actorName }} ({{ e.actorRole }})</small>
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">No activity yet.</li>
+      }
+    </ol>
+  </app-ui-panel>
+  }
+} @else if (!error()) {
+  <div class="page-loading"></div>
+}
+
+<app-ui-modal [open]="!!unableSite()" heading="Declare Unable to Visit" icon="ban" tone="danger" (closed)="unableSite.set(null)">
+  @if (unableSite(); as s) {
+    <p class="small"><b>{{ s.divisionName }}</b> - {{ s.activityName || s.logframeCode }} ({{ s.workCode || s.workId }})</p>
+    <div class="alert warn small">{{ unableNote }}</div>
+    <app-ui-textarea label="Reason" [required]="true" [rows]="3" [maxlength]="1000" placeholder="Explain the unavoidable reason (min 10 characters)" [(ngModel)]="unableReason" />
+    <app-ui-file-upload label="Supporting evidence" accept="image/*,application/pdf" [multiple]="true" [maxSizeMb]="25"
+      hint="Photo, letter or order - at least one file" [disabled]="uploading()" (files)="addEvidence($event)" />
+    @if (uploading()) { <p class="muted small">Uploading...</p> }
+    <ul class="files">
+      @for (f of unableFiles(); track f.id) {
+        <li><app-icon name="attach" [size]="14" /> {{ f.name }} <button class="link" (click)="removeEvidence(f.id)">Remove</button></li>
+      }
+    </ul>
+  }
+  <div modalFooter>
+    <button class="btn" (click)="unableSite.set(null)">Cancel</button>
+    <button class="btn primary" [disabled]="busy() || uploading() || !unableValid()" (click)="submitUnable()">Submit declaration</button>
+  </div>
+</app-ui-modal>
+
+@if (addOpen()) {
+  <app-ui-modal [open]="true" heading="Add monitoring sites" icon="plus" size="lg" (closed)="addOpen.set(false)">
+    <p class="muted small">Works of the same State/UT and financial year that are not already in this package. Added sites follow the same monitoring workflow.</p>
+    <form class="cand-search" (ngSubmit)="searchCandidates()">
+      <input type="search" name="cq" [(ngModel)]="candidateQ" placeholder="Search work code, division or activity" aria-label="Search works" />
+      <button class="btn sm" type="submit"><app-icon name="search" [size]="14" /> Search</button>
+    </form>
+    <div class="cand-list">
+      @if (candidates() === null) { <div class="page-loading"></div> }
+      @for (w of candidates(); track w.workId) {
+        <label class="cand">
+          <input type="checkbox" [checked]="picked().has(w.workId)" (change)="togglePick(w.workId)" />
+          <span><b>{{ w.workCode || 'Work #' + w.workId }}</b> {{ w.activityName }}
+            <small class="muted">{{ w.divisionName }} {{ w.workTypeName ? '� ' + w.workTypeName : '' }}</small></span>
+        </label>
+      } @empty {
+        @if (candidates() !== null) { <p class="muted">No other works found.</p> }
+      }
+    </div>
+    <div modalFooter>
+      <button class="btn" (click)="addOpen.set(false)">Cancel</button>
+      <button class="btn primary" [disabled]="busy() || !picked().size" (click)="addSites()">Add {{ picked().size || '' }} site(s)</button>
+    </div>
+  </app-ui-modal>
+}

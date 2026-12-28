@@ -1,0 +1,98 @@
+:host { display: block; }
+
+.filters {
+  padding: .6rem .9rem; border-color: var(--sepia-line);
+  header { display: flex; align-items: center; gap: .5rem; }
+  .ftoggle {
+    display: inline-flex; align-items: center; gap: .45rem; background: none; border: 0; cursor: pointer;
+    font: inherit; color: var(--ink); padding: .3rem 0;
+  }
+  .count { background: var(--gold); color: #fff; border-radius: 10px; padding: 0 .45rem; font-size: .72rem; font-weight: 700; }
+  .fgrid {
+    display: grid; gap: .7rem .9rem; margin-top: .6rem; padding-top: .7rem; border-top: 1px dashed var(--sepia-line);
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: end;
+  }
+  .loc { grid-column: 1 / -1; }
+  .acts { grid-column: span 2; }
+}
+
+.kpis {
+  display: grid; gap: .8rem; margin-bottom: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+.dim { opacity: .6; transition: opacity .2s; }
+
+.meter {
+  height: 6px; border-radius: 4px; background: var(--sepia-line); overflow: hidden; margin-top: .35rem;
+  span { display: block; height: 100%; border-radius: inherit; transition: width .5s ease; max-width: 100%; }
+  .hi { background: linear-gradient(90deg, #2e7d4f, #1b5e36); }
+  .mid { background: linear-gradient(90deg, #d4a73a, var(--gold)); }
+  .lo { background: linear-gradient(90deg, #c96a3e, #a5502a); }
+  &.sm { height: 5px; margin: .25rem 0 .1rem; min-width: 90px; }
+}
+
+.whead {
+  display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem;
+  padding-bottom: .5rem; border-bottom: 1px solid var(--sepia-line);
+  h3 { margin: 0; font-size: 1.02rem; display: inline-flex; align-items: center; gap: .4rem; }
+}
+.ctl {
+  display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+  label { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--muted); }
+  select { width: auto; min-height: 32px; padding: .2rem .5rem; font-size: .82rem; }
+}
+
+.seg {
+  display: inline-flex; border: 1px solid var(--sepia-line); border-radius: 7px; overflow: hidden; background: var(--parchment);
+  button {
+    border: 0; background: none; padding: .32rem .45rem; cursor: pointer; color: var(--muted); display: grid; place-items: center;
+    & + button { border-left: 1px solid var(--sepia-line); }
+    &:hover { color: var(--brand); background: var(--row-hover); }
+    &.on { background: var(--brand); color: #fff; }
+  }
+}
+.wmenu { display: inline-flex; gap: .15rem; }
+.ib {
+  border: 1px solid transparent; background: none; border-radius: 6px; padding: .3rem; cursor: pointer; color: var(--muted);
+  display: grid; place-items: center;
+  &:hover { color: var(--brand); border-color: var(--sepia-line); background: var(--parchment); }
+}
+
+.compare { border-top: 3px solid var(--gold); }
+.hint { display: flex; align-items: center; gap: .4rem; margin: .4rem 0; }
+
+.wtoolbar {
+  display: flex; align-items: center; gap: .5rem; margin: 1.4rem 0 .8rem;
+  .ornament { flex: 1; }
+}
+
+.widgets {
+  display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr));
+  @media (max-width: 980px) { grid-template-columns: 1fr; }
+}
+.widget {
+  margin: 0; min-width: 0; display: flex; flex-direction: column;
+  background: linear-gradient(180deg, var(--card) 0%, var(--card) 70%, var(--parchment) 100%);
+  border: 1px solid var(--sepia-line); box-shadow: 0 1px 0 var(--gold-l), var(--shadow);
+  &.wide { grid-column: 1 / -1; }
+}
+.wedit {
+  display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); align-items: end;
+  background: var(--parchment); border: 1px dashed var(--gold); border-radius: 8px; padding: .7rem; margin-bottom: .7rem;
+  label { display: grid; gap: .2rem; font-size: .78rem; color: var(--muted); }
+  .chk { display: flex; align-items: center; gap: .4rem; }
+}
+.caption { margin: .3rem 0 0; text-align: center; font: italic .78rem var(--serif); color: var(--muted); }
+.empty { text-align: center; padding: 2.5rem 0; }
+.tbl { max-height: 520px; }
+td.bar small { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .filters .acts { grid-column: 1 / -1; }
+  .whead .seg { order: 3; width: 100%; justify-content: space-between; }
+}
+
+@media print {
+  .widgets { grid-template-columns: 1fr 1fr; }
+  .widget { break-inside: avoid; }
+}

@@ -1,0 +1,167 @@
+<div class="page-head">
+  <div><h2>CAMPA APO Works</h2>
+    <p class="muted">Works sanctioned in the Annual Plan of Operations, synced live from PARIVESH CAMPA (<code>getProgresStateDetail</code>). Pick works for site inspection manually or by random sampling.</p></div>
+  <div class="actions">
+    <button class="btn" (click)="xlsx()" [disabled]="!page()?.items?.length"><app-icon name="excel" /> Excel (activity-wise)</button>
+    <button class="btn" (click)="pdf()" [disabled]="!page()?.items?.length"><app-icon name="pdf" /> PDF</button>
+    @if (canRandom()) { <button class="btn primary" (click)="showRandom.set(!showRandom())"><app-icon name="dice" /> Random assign</button> }
+  </div>
+</div>
+
+@if (canSync()) {
+  <div class="card sync">
+    <div class="sync-row">
+      <label>State (PARIVESH state_id)<select [(ngModel)]="syncState">
+        @for (s of facets()?.states || []; track s.id) { <option [ngValue]="s.id">{{ s.id }} · {{ s.name }}@if (s.works) { ({{ s.works | number }} works)}</option> }</select></label>
+      <label>Financial year<select [(ngModel)]="syncFy"><option value="">All years</option>@for (y of fyOptions; track y) { <option [value]="y">{{ y }}</option> }</select></label>
+      <button class="btn primary" (click)="sync()" [disabled]="sync$()?.running"><app-icon name="refresh" /> {{ sync$()?.running ? 'Syncing…' : 'Sync from PARIVESH' }}</button>
+    </div>
+    @if (sync$(); as s) {
+      @if (s.message) {
+        <div class="alert" [class.ok]="!s.running && s.source === 'LIVE'" [class.warn]="s.source === 'SAMPLE'">
+          @if (s.running) { <span class="spin"></span> }
+          <b>{{ s.stateName }}</b>@if (s.finYear) { · FY {{ s.finYear }} }: {{ s.message }}
+          @if (s.running && s.processed) { <b>({{ s.processed | number }} processed)</b> }
+          @if (s.finishedAt) { <small class="muted"> · {{ s.finishedAt | date: 'dd MMM, HH:mm' }}</small> }
+        </div>
+      }
+    }
+  </div>
+}
+
+@if (showRandom() && canRandom()) {
+  <div class="card random">
+    <h3><app-icon name="shuffle" /> Random sampling &amp; assignment</h3>
+    <p class="muted small">Works are drawn at random from the current filter (only works with APO data and no inspection yet). Each work goes to a randomly
+      chosen field enumerator among those with the lowest open workload. The random seed is saved on every inspection for audit.</p>
+    <div class="grid">
+      <label>Number of works<input type="number" min="1" max="200" [(ngModel)]="rnd.count" /></label>
+      <label>Due date<input type="date" [(ngModel)]="rnd.dueDate" /></label>
+      <label>Seed (optional, to reproduce a draw)<input type="number" [(ngModel)]="rnd.seed" placeholder="auto" /></label>
+      <label class="ck"><input type="checkbox" [(ngModel)]="rnd.stratify" /> Stratify by major head (CA, CAT, Wildlife…)</label>
+    </div>
+    <div class="pool">
+      <b class="small">Field enumerators in the draw</b>
+      @for (u of pool(); track u.id) {
+        <label class="ck chip-ck"><input type="checkbox" [checked]="picked().has(u.id)" (change)="togglePool(u.id)" /> {{ u.fullName }} <small class="muted">{{ u.roleLabel }}@if (u.teamLeadName) { · TL {{ u.teamLeadName }}}</small></label>
+      } @empty { <span class="muted small">No field enumerators in your team yet — add them under Team &amp; Users.</span> }
+    </div>
+    <p class="small">Filter in use: <b>{{ filterLabel() }}</b> · candidates ≈ {{ ((page()?.totals?.works ?? 0) - (page()?.totals?.inspected ?? 0)) | number }}</p>
+    <div class="row-actions">
+      <button class="btn primary" (click)="runRandom()" [disabled]="busy() || !picked().size"><app-icon name="dice" /> Draw &amp; assign</button>
+      <button class="btn" (click)="showRandom.set(false)">Close</button>
+    </div>
+    @if (result(); as r) {
+      <div class="alert ok">Assigned <b>{{ r.assignments.length }}</b> of {{ r.candidates | number }} candidate works to {{ r.poolSize }} people · seed <code>{{ r.seed }}</code></div>
+      <div class="two">
+        <div class="scroll"><table class="table compact">
+          <thead><tr><th>Inspection</th><th>Work</th><th>Major head</th><th>Division</th><th>Inspector</th><th class="num">Weight</th></tr></thead>
+          <tbody>@for (a of r.assignments; track a.inspectionId) {
+            <tr><td><a [routerLink]="['/inspections', a.inspectionId]">{{ a.code }}</a></td><td>{{ a.workCode }}</td><td>{{ a.majorhead }}</td><td>{{ a.division }}</td><td>{{ a.inspectorName }}</td><td class="num">{{ a.weight }}</td></tr>
+          }</tbody></table></div>
+        <div class="scroll"><table class="table compact">
+          <thead><tr><th>Person</th><th class="num">Works drawn</th><th class="num">Weight pts</th><th class="num">Weightage</th><th class="num">Open load</th></tr></thead>
+          <tbody>@for (p of r.perPerson; track p.userId) {
+            <tr><td>{{ p.name }} <small class="muted">{{ p.role }}</small></td><td class="num">{{ p.works }}</td><td class="num">{{ p.weight }}</td>
+              <td class="num"><div class="bar"><span [style.width.%]="p.weightagePct"></span></div>{{ p.weightagePct }}%</td><td class="num">{{ p.openLoad }}</td></tr>
+          }</tbody></table></div>
+      </div>
+    }
+  </div>
+}
+
+<div class="card filters">
+  <div class="fgrid">
+    <label class="fld">State<select [(ngModel)]="f.stateId" (ngModelChange)="stateChanged()"><option [ngValue]="null">All states</option>
+      @for (s of syncedStates(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.works | number }}</option> }</select></label>
+    <label class="fld">Division<select [(ngModel)]="f.divId" (ngModelChange)="refine()" [disabled]="!f.stateId"><option [ngValue]="null">{{ f.stateId ? 'All divisions' : 'Select a state first' }}</option>
+      @for (d of facets()?.divisions || []; track d.id) { @if (d.works || d.id === f.divId) { <option [ngValue]="d.id">{{ d.name }} · {{ d.works | number }}</option> } }</select></label>
+    <label class="fld">Financial year<select [(ngModel)]="f.finYear" (ngModelChange)="refine()"><option value="">All years</option>
+      @for (y of facets()?.finYears || []; track y.value) { <option [value]="y.value">{{ y.value }} · {{ y.count | number }}</option> }</select></label>
+    <label class="fld">Activity head (Act / Rules)<select [(ngModel)]="f.mainName" (ngModelChange)="refine()"><option value="">All activity heads ({{ facets()?.mainNames?.length || 0 }})</option>
+      @for (m of facets()?.mainNames || []; track m.value) { <option [value]="m.value">{{ m.value }} · {{ m.count | number }}</option> }</select></label>
+    <label class="fld">Sub-activity<select [(ngModel)]="f.majorheadName" (ngModelChange)="refine()"><option value="">All sub-activities ({{ facets()?.majorheads?.length || 0 }})</option>
+      @for (m of facets()?.majorheads || []; track m.value) { <option [value]="m.value">{{ m.value }} · {{ m.count | number }}</option> }</select></label>
+    <label class="fld">Work type<select [(ngModel)]="f.workType" (ngModelChange)="refine()"><option value="">All work types ({{ facets()?.workTypes?.length || 0 }})</option>
+      @for (m of facets()?.workTypes || []; track m.value) { <option [value]="m.value">{{ m.value }} · {{ m.count | number }}</option> }</select></label>
+    <label class="fld">Inspection<select [(ngModel)]="f.inspected" (ngModelChange)="refine()"><option value="">Any</option><option value="NO">Not yet inspected</option><option value="YES">Inspected / assigned</option></select></label>
+    <label class="fld">Search<input type="search" placeholder="Work ID, division, head… (Enter)" [(ngModel)]="f.q" (keyup.enter)="reload()" /></label>
+  </div>
+  @if (activeFilters()) {
+    <div class="fclear"><button class="btn sm" type="button" (click)="clearFilters()"><app-icon name="x" /> Clear {{ activeFilters() }} filter{{ activeFilters() > 1 ? 's' : '' }}</button></div>
+  }
+</div>
+
+@if (page(); as p) {
+  <div class="kpis">
+    <div class="kpi"><app-icon name="clipboard" /><div><b>{{ p.totals.works | number }}</b><small>APO works</small></div></div>
+    @if (!auth.isTpme()) {
+    <div class="kpi"><app-icon name="landmark" /><div><b>₹ {{ p.totals.fundNational / 1e7 | number: '1.2-2' }} Cr</b><small>Approved by National CAMPA</small></div></div>
+    <div class="kpi"><app-icon name="trend" /><div><b>₹ {{ p.totals.utilisedFund / 1e7 | number: '1.2-2' }} Cr</b><small>Utilised by State ({{ p.totals.fundNational ? (p.totals.utilisedFund * 100 / p.totals.fundNational | number: '1.0-1') : 0 }}%)</small></div></div>
+    }
+    <div class="kpi"><app-icon name="clipboard-check" /><div><b>{{ p.totals.inspected | number }}</b><small>Picked for inspection ({{ p.totals.works ? (p.totals.inspected * 100 / p.totals.works | number: '1.0-1') : 0 }}%)</small></div></div>
+  </div>
+
+  <div class="works">
+    @for (w of p.items; track w.workId) {
+      <div class="card work" [class.open]="open() === w.workId">
+        <div class="whead" (click)="toggle(w.workId)">
+          <div class="wmain">
+            <div class="wcode"><b>{{ w.workCode }}</b> <span class="tag">{{ w.finYear }}</span> @if (w.workTypeName) {<span class="tag t2">{{ w.workTypeName }}</span>}
+              @if (w.logframeCode) {<span class="tag lf" title="M&E log frame used for the logbook">{{ w.logframeCode }}</span>}
+              @if (!w.dataAvailable) {<span class="tag warn">No APO data</span>}</div>
+            <div class="wtitle">{{ w.majorheadName }}</div>
+            <div class="muted small">{{ w.divisionName }} · {{ w.mainName }}</div>
+          </div>
+          <div class="wnums">
+            @if (auth.isTpme()) {
+            <div><small>Physical target</small><b>{{ w.approvedPhysical ?? '-' }}</b><small>{{ w.unitHeading }}</small></div>
+            } @else {
+            <div><small>Approved / carried out</small><b>{{ w.approvedPhysical ?? '-' }} / {{ w.carriedOut ?? '-' }}</b><small>{{ w.unitHeading }}</small></div>
+            <div><small>Fund approved / utilised</small><b>₹{{ (w.fundNational ?? 0) / 1e5 | number: '1.2-2' }}L / ₹{{ (w.utilisedFund ?? 0) / 1e5 | number: '1.2-2' }}L</b>
+              <small [class.red]="(w.financialPct ?? 0) > 100">{{ w.financialPct ?? '-' }}% utilised</small></div>
+            }
+            <div><small>Weightage</small><b>{{ w.weight }}</b><small>{{ w.activityCount }} activities</small></div>
+            <div class="wstat">
+              @if (w.inspectionId) {
+                <a class="badge" [class]="'badge s-' + w.inspectionStatus" [routerLink]="['/inspections', w.inspectionId]" (click)="$event.stopPropagation()">{{ w.inspectionStatus }}</a>
+                <small>{{ w.inspectorName }}</small>
+                @if (w.inspectionScore != null) { <span class="score-pill" [style.--s]="w.inspectionScore">{{ w.inspectionScore }}</span> }
+              } @else { <span class="badge">Not inspected</span> }
+            </div>
+          </div>
+          <app-icon class="chev" [name]="open() === w.workId ? 'chevron-up' : 'chevron-down'" />
+        </div>
+        @if (open() === w.workId) {
+          <div class="wbody">
+            <app-work-activities [work]="w" [forms]="activityForms()" [canOpen]="canInspect()" [opening]="opening()"
+              [meId]="auth.user()?.id ?? null" [assignLabel]="assignTo ? 'Assign' : 'Start inspection'"
+              (openForm)="openActivity(w.workId, $event)" />
+            <div class="assign">
+              @if (canAssign()) {
+                <select [(ngModel)]="assignTo" aria-label="Inspector">@if (canSelf()) { <option [ngValue]="null">Myself (team lead)</option> }
+                  @for (u of pool(); track u.id) { <option [ngValue]="u.id">{{ u.fullName }} — {{ u.roleLabel }}</option> }</select>
+                <input type="date" [(ngModel)]="assignDue" title="Due date" />
+                <button class="btn primary" (click)="assignAll(w)" [disabled]="busy() || !pendingCount(w) || (!assignTo && !canSelf())"><app-icon name="user-check" /> {{ assignTo ? 'Assign' : 'Start' }} all {{ pendingCount(w) }} pending activit{{ pendingCount(w) === 1 ? 'y' : 'ies' }}</button>
+                @if (canRandom()) { <button class="btn" (click)="assignRandom(w)" [disabled]="busy() || !pool().length || !pendingCount(w)" title="Pick a team lead / field enumerator at random"><app-icon name="dice" /> Random inspector</button> }
+              }
+              <small class="muted">Each activity is inspected once, on the form National built for it. The team lead approves a field enumerator's inspection; the facilitator approves a team lead's.</small>
+              @if (missingForms()) { <small class="warn-note"><app-icon name="lock" [size]="13" /> {{ missingForms() }} activit{{ missingForms() === 1 ? 'y has' : 'ies have' }} no log-frame form yet — National must build it before inspection.</small> }
+              @if (w.latitude && w.longitude) { <a class="btn" target="_blank" [href]="'https://www.google.com/maps?q=' + w.latitude + ',' + w.longitude"><app-icon name="pin" /> Map</a> }
+              @if (w.inspectionCount > 1) { <small class="muted">{{ w.inspectionCount }} inspections on this work</small> }
+            </div>
+          </div>
+        }
+      </div>
+    } @empty {
+      <div class="card muted">No works match the filters.@if (canSync()) { Sync a state from PARIVESH above.}</div>
+    }
+  </div>
+
+  <div class="pager">
+    <button class="btn sm" [disabled]="p.page === 0" (click)="go(p.page - 1)"><app-icon name="chevron-left" /></button>
+    <span>Page {{ p.page + 1 }} of {{ pages() }} · {{ p.total | number }} works</span>
+    <button class="btn sm" [disabled]="p.page + 1 >= pages()" (click)="go(p.page + 1)"><app-icon name="chevron-right" /></button>
+    <select [(ngModel)]="size" (ngModelChange)="reload()">@for (s of [10, 25, 50, 100]; track s) { <option [ngValue]="s">{{ s }} / page</option> }</select>
+  </div>
+} @else { <p class="muted">Loading works…</p> }

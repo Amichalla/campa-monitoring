@@ -1,0 +1,22 @@
+<div class="page-head">
+  <div><h2>CAMPA Activities</h2><p class="muted">Synced from the CAMPA progress API (parivesh.nic.in/campa). Each activity gets a site-inspection logbook form based on the M&E framework log frame.</p></div>
+  @if (auth.has('NATIONAL_ADMIN', 'CEO', 'FACILITATOR')) {
+    <div class="actions">
+      <select [(ngModel)]="fy">@for (y of years; track y) { <option [value]="y">{{ y }}</option> }</select>
+      <button class="btn primary" (click)="sync()" [disabled]="busy()"><app-icon name="refresh" [class.spin]="busy()" /> {{ busy() ? 'Syncing…' : 'Sync from CAMPA' }}</button>
+      @if (auth.has('NATIONAL_ADMIN', 'CEO')) { <button class="btn" (click)="editing.set('new')"><app-icon name="plus" /> Add activity</button> }
+    </div>
+  }
+</div>
+@if (msg()) { <div class="alert" [class.err]="!reachable()">{{ msg() }}</div> }
+<div class="card">
+  <app-data-table title="CAMPA Activities" [columns]="cols" [rows]="list()" [clickable]="true" (rowClick)="openForms($event)"
+    [pivot]="{ rows: ['category'], values: [{ key: 'name', fn: 'count' }] }">
+    <ng-template #actions let-a>
+      @if (auth.isTpme() || auth.has('NATIONAL_ADMIN')) { <button class="btn sm primary" (click)="inspect(a)">Inspect</button> }
+      <button class="btn sm" (click)="openForms(a)">Form</button>
+      @if (auth.has('NATIONAL_ADMIN', 'CEO')) { <button class="btn sm" (click)="$event.stopPropagation(); editing.set(a)" title="Edit activity"><app-icon name="edit" /></button> }
+    </ng-template>
+  </app-data-table>
+</div>
+@if (editing(); as e) { <app-activity-editor [activity]="e === 'new' ? null : e" [groups]="groups()" (saved)="editing.set(null); ngOnInit()" (cancel)="editing.set(null)" /> }

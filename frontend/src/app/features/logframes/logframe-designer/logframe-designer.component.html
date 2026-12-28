@@ -1,0 +1,323 @@
+@if (loading()) {
+  <div class="page-loading"></div>
+} @else {
+  <div class="topbar">
+    <a class="btn sm outline" routerLink="/logframes"><app-icon name="arrow-left" [size]="16" /> Log frames</a>
+    <div class="ttl">
+      <h1>{{ name || 'New log frame' }}</h1>
+      <span class="meta">
+        @if (lf(); as l) {
+          <app-ui-status-pill [status]="l.status" />
+          <small class="muted">v{{ l.version }}@if (l.publishedVersion) { &middot; published v{{ l.publishedVersion }} }</small>
+        }
+        @if (dirty()) { <span class="unsaved">Unsaved changes</span> }
+      </span>
+    </div>
+    <span class="tb-acts">
+      <button class="btn sm" [disabled]="busy()" (click)="showPreview()"><app-icon name="eye" [size]="15" /> Preview</button>
+      <button class="btn sm primary" [disabled]="busy()" (click)="save()" title="Ctrl+S"><app-icon name="save" [size]="15" /> Save</button>
+      <button class="btn sm primary pub" [disabled]="busy()" (click)="publish()"><app-icon name="rocket" [size]="15" /> Publish</button>
+    </span>
+  </div>
+
+  <app-ui-panel heading="Log frame details" icon="layout-list">
+    <div class="details">
+      <app-ui-input label="Code" [required]="true" placeholder="e.g. LF-AFF-01" [(ngModel)]="code" (ngModelChange)="dirty.set(true)" />
+      <app-ui-input class="wide" label="Name" [required]="true" placeholder="e.g. Compensatory Afforestation" [(ngModel)]="name" (ngModelChange)="dirty.set(true)" />
+      <app-ui-select label="Category" [options]="categoryOptions()" placeholder="Select category" [(ngModel)]="category" (ngModelChange)="dirty.set(true)" />
+      <app-ui-textarea class="full" label="Description" [rows]="2" [(ngModel)]="description" (ngModelChange)="dirty.set(true)" />
+      <div class="full toggles">
+        <app-ui-toggle label="Include site profile (Data Sheet 1)" [(ngModel)]="def.includeSiteProfile" (ngModelChange)="touch()" />
+        <app-ui-toggle label="Add Data Sheets 2-4 (works, survival, convergence)" [(ngModel)]="def.datasheets" (ngModelChange)="touch()" />
+      </div>
+    </div>
+  </app-ui-panel>
+
+  @if (!lf()) {
+    <app-ui-panel heading="Activity path" icon="link"
+      subtitle="Every form is built for a CAMPA activity: Activity → Sub-activity → Work type → Activity (e.g. CA › Post-plantation › Watch and Ward)">
+      <button panelActions type="button" class="btn sm primary" (click)="pathOpen.set(true)">
+        <app-icon name="list-checks" [size]="15" /> {{ pendingLinks().length ? 'Change activities' : 'Choose activity path' }}
+      </button>
+      @if (pendingLinks().length) {
+        <div class="chips">
+          @for (a of pendingLinks(); track a.id) {
+            <span class="chip">{{ a.name }}<small>{{ a.subActivityName }} › {{ a.workTypeName }}</small></span>
+          }
+        </div>
+        <p class="muted small">These activities will be linked to this form when you save it.</p>
+      } @else {
+        <p class="hint-warn"><app-icon name="info" [size]="15" /> Start by choosing the activity path - the form name, code and description are filled in for you.</p>
+      }
+    </app-ui-panel>
+    <app-ui-modal [open]="pathOpen()" heading="Choose activity path" icon="list-checks" size="lg" (closed)="pathOpen.set(false)">
+      @if (pathOpen()) {
+        <p class="muted small pv-hint"><app-icon name="lock" [size]="13" /> A form is built only once per activity - activities marked <b>Form built</b> already have one and are assigned it automatically in every work.</p>
+        <app-activity-picker actionLabel="Build form for these" (picked)="pickPath($event)" />
+      }
+    </app-ui-modal>
+  }
+
+  @if (lf(); as l) {
+    <app-ui-panel heading="Linked CAMPA activities" icon="link"
+      [subtitle]="linked().length ? 'This form opens when one of these activities is inspected' : 'Not linked yet - link the activities this form is meant for'">
+      <button panelActions type="button" class="btn sm primary" (click)="linkOpen.set(true)"><app-icon name="plus" [size]="15" /> Link activities</button>
+      @if (linked().length) {
+        <div class="linked">
+          @for (g of linkedGroups(); track g.key) {
+            <div class="lg">
+              <small class="muted">{{ g.key }}</small>
+              <div class="chips">
+                @for (a of g.items; track a.id) {
+                  <span class="chip">{{ a.name }}<small>{{ a.workTypeName }}</small>
+                    <button type="button" [attr.aria-label]="'Unlink ' + a.name" title="Unlink" (click)="unlink(a)"><app-icon name="x" [size]="13" /></button>
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+        @if (l.status !== 'PUBLISHED') { <p class="hint-warn"><app-icon name="warning" [size]="15" /> Publish this log frame so inspectors get the form for these activities.</p> }
+      } @else {
+        <p class="muted">Every CAMPA activity (e.g. CA → Pre-plantation → Fencing) can have its own form. Link one or more activities here.</p>
+      }
+    </app-ui-panel>
+
+    <app-ui-modal [open]="linkOpen()" heading="Link CAMPA activities" icon="link" size="lg" (closed)="linkOpen.set(false)">
+      @if (linkOpen()) {
+        <app-activity-picker [currentLogframeId]="l.id" actionLabel="Link to this form" (picked)="link($event)" />
+      }
+    </app-ui-modal>
+  }
+  <div class="studio">
+    <!-- Palette -->
+    <aside class="palette" aria-label="Blocks">
+      <h2>Blocks</h2>
+      <p class="muted small">Drag into a section, or tap to add to the selected section.</p>
+      <div id="palette" class="tiles" cdkDropList cdkDropListSortingDisabled [cdkDropListData]="palette()" [cdkDropListConnectedTo]="sectionIds()" [cdkDropListEnterPredicate]="noDrop">
+        @for (t of palette(); track t.type) {
+          <button type="button" class="tile" [class.ind]="t.kind === 'indicator'" cdkDrag [cdkDragData]="t" (click)="addTile(t)">
+            <app-icon [name]="t.icon" [size]="16" /> <span>{{ t.label }}</span>
+            <div *cdkDragPlaceholder class="tile ghost"><app-icon [name]="t.icon" [size]="16" /> <span>{{ t.label }}</span></div>
+          </button>
+        }
+      </div>
+    </aside>
+
+    <!-- Canvas -->
+    <section class="canvas" aria-label="Log frame canvas">
+      <div class="canvas-head">
+        <span><b>{{ stats().sections }}</b> sections &middot; <b>{{ stats().indicators }}</b> indicators &middot; <b>{{ stats().fields }}</b> fields</span>
+        <span class="ch-acts">
+          <button class="btn sm" (click)="addSample()" title="Adds a fencing verification example with add-row, conditions, % formula and interval photos"><app-icon name="template" [size]="15" /> Sample: Fencing</button>
+          <button class="btn sm" (click)="addSection()"><app-icon name="plus" [size]="15" /> Section</button>
+        </span>
+      </div>
+
+      <div cdkDropList class="sections" [cdkDropListData]="def.sections" (cdkDropListDropped)="dropSection($event)">
+        @for (s of def.sections; track s.id; let si = $index) {
+          <div class="sec" cdkDrag [cdkDragData]="s" [class.active]="selSection() === s.id && !selItem()">
+            <header (click)="select(s.id, null)">
+              <span class="handle" cdkDragHandle title="Drag to reorder section"><app-icon name="grip" [size]="16" /></span>
+              <span class="num">{{ si + 1 }}</span>
+              <b>{{ s.title || 'Untitled section' }}</b>
+              @if (s.repeatable) { <span class="cbadge rep" [title]="'Form array - rows stored under ' + s.key"><app-icon name="repeat" [size]="11" /> rows</span> }
+              <small class="muted">{{ s.items.length }} block(s)</small>
+              <button class="ib" (click)="removeSection(s); $event.stopPropagation()" aria-label="Remove section"><app-icon name="trash" [size]="14" /></button>
+            </header>
+            <div class="items" cdkDropList [id]="'sec-' + s.id" [cdkDropListData]="s.items" [cdkDropListConnectedTo]="sectionIds()" (cdkDropListDropped)="dropItem($event, s)">
+              @for (it of s.items; track it.id) {
+                <div class="blk" cdkDrag [cdkDragData]="it" [class.ind]="it.kind === 'indicator'" [class.active]="selItem() === it.id" (click)="select(s.id, it.id)">
+                  <span class="handle" cdkDragHandle><app-icon name="grip" [size]="14" /></span>
+                  <app-icon class="bi" [name]="iconFor(it)" [size]="16" />
+                  @if (it.kind === 'indicator') {
+                    <div class="txt">
+                      <b>{{ it.indicator || 'New indicator' }}</b>
+                      <small class="muted">{{ it.work || 'Work to be measured' }} &middot; band {{ it.band }}@if (it.evidence.length) { &middot; {{ it.evidence.length }} evidence }</small>
+                    </div>
+                  } @else {
+                    <div class="txt">
+                      <b>{{ it.label || 'Untitled field' }}@if (it.required) { <span class="req">*</span> }</b>
+                      @if (it.showIf?.key) { <span class="cbadge" [title]="'Shown only when ' + it.showIf!.key + ' ' + (it.showIf!.op || 'in') + ' ' + (it.showIf!.values || []).join(', ')"><app-icon name="eye" [size]="11" /> if</span> }
+                      @if (it.requiredIf?.key) { <span class="cbadge req-if" [title]="'Required when ' + it.requiredIf!.key + ' ' + (it.requiredIf!.op || 'in') + ' ' + (it.requiredIf!.values || []).join(', ')"><app-icon name="alert" [size]="11" /> req-if</span> }
+                      @if (it.type === 'formula' && it.formula) { <span class="cbadge fx" [title]="it.formula">= {{ it.formula }}</span> }
+                      @if (it.readonly) { <span class="cbadge auto" title="Auto-populated / read-only">auto</span> }
+                      <small class="muted">{{ it.type }} &middot; {{ it.key }}@if (it.options?.length) { &middot; {{ it.options!.length }} options }</small>
+                    </div>
+                  }
+                  <span class="blk-acts">
+                    <button class="ib" (click)="duplicateItem(s, it); $event.stopPropagation()" aria-label="Duplicate"><app-icon name="copy" [size]="14" /></button>
+                    <button class="ib" (click)="removeItem(s, it); $event.stopPropagation()" aria-label="Remove"><app-icon name="trash" [size]="14" /></button>
+                  </span>
+                </div>
+              } @empty {
+                <div class="drop-hint"><app-icon name="plus" [size]="16" /> Drop indicators or fields here</div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (errors().length) {
+        <div class="alert warn small issues">
+          <b>{{ errors().length }} issue(s) to fix before saving</b>
+          <ul>@for (e of errors().slice(0, 6); track e) { <li>{{ e }}</li> }</ul>
+        </div>
+      }
+    </section>
+
+    <!-- Properties -->
+    <aside class="props" aria-label="Properties">
+      <h2>Properties</h2>
+      @if (selected(); as sel) {
+        @if (sel.item; as it) {
+          @if (it.kind === 'indicator') {
+            <div class="form">
+              <span class="kind ind"><app-icon name="target" [size]="14" /> Indicator</span>
+              <app-ui-input label="Work to be measured" [required]="true" placeholder="e.g. Plantation survival" [(ngModel)]="it.work" (ngModelChange)="touch()" />
+              <app-ui-textarea label="Indicator" [required]="true" [rows]="2" placeholder="e.g. % of planted seedlings surviving" [(ngModel)]="it.indicator" (ngModelChange)="touch()" />
+              <app-ui-select label="Score band (0-5)" [options]="bandOptions()" [clearable]="false" [(ngModel)]="it.band" (ngModelChange)="touch()" [hint]="bandHint(it.band)" />
+              <app-ui-textarea label="Method of measurement" [rows]="2" placeholder="e.g. Count in 3 random 10x10 m plots" [(ngModel)]="it.method" (ngModelChange)="touch()" />
+              <app-ui-multiselect label="Evidence required" [options]="evidenceOptions()" [(ngModel)]="it.evidence" (ngModelChange)="touch()" />
+            </div>
+          } @else {
+            <div class="form">
+              <span class="kind"><app-icon [name]="iconFor(it)" [size]="14" /> Field</span>
+              <app-ui-input label="Label" [required]="true" [ngModel]="it.label" (ngModelChange)="relabel(it, $event)" />
+              <app-ui-input label="Key" hint="Unique; used in exports and scoring" [(ngModel)]="it.key" (ngModelChange)="touch()" />
+              <app-ui-select label="Type" [options]="fieldTypeOptions()" [clearable]="false" [ngModel]="it.type" (ngModelChange)="changeType(it, $event)" />
+              @if (isOptionType(it.type)) {
+                <app-ui-textarea label="Options (one per line)" [required]="true" [rows]="4" [ngModel]="optionsText" (ngModelChange)="setOptions(it, $event)" />
+              }
+              @if (it.type === 'number') {
+                <div class="row3">
+                  <app-ui-input label="Unit" placeholder="ha, nos" [(ngModel)]="it.unit" (ngModelChange)="touch()" />
+                  <app-ui-input label="Min" type="number" [(ngModel)]="it.min" (ngModelChange)="touch()" />
+                  <app-ui-input label="Max" type="number" [(ngModel)]="it.max" (ngModelChange)="touch()" />
+                </div>
+              }
+              @if (it.type === 'formula') {
+                <app-ui-textarea label="Formula" [required]="true" [rows]="2" placeholder="{alive} / {planted} * 100" [(ngModel)]="it.formula" (ngModelChange)="touch()" [hint]="formulaHint(it)" />
+                @if (numberSources(it).length) {
+                  <div class="refs">
+                    <small class="muted">Insert field:</small>
+                    @for (o of numberSources(it); track o.value) { <button type="button" class="ref" (click)="insertRef(it, o.value)" [title]="o.label">{{ '{' + o.value + '}' }}</button> }
+                  </div>
+                } @else {
+                  <p class="muted small">Add number fields first - then use + − × ÷ and ( ) on them, e.g. Survival % = {{ '{' }}surviving{{ '}' }} / {{ '{' }}planted{{ '}' }} * 100.</p>
+                }
+                <div class="row3">
+                  <app-ui-input label="Unit" placeholder="%" [(ngModel)]="it.unit" (ngModelChange)="touch()" />
+                  <app-ui-input label="Decimals" type="number" [(ngModel)]="it.decimals" (ngModelChange)="touch()" />
+                </div>
+              }
+              @if (it.type === 'interval_photo') {
+                <div class="ivp-props">
+                  <label class="lbl">Total length comes from</label>
+                  <select [ngModel]="it.lengthKey || ''" (ngModelChange)="it.lengthKey = $event || undefined; touch()" aria-label="Length source">
+                    <option value="">Ask the enumerator in this field</option>
+                    @for (o of numberSources(it); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                  </select>
+                  <label class="lbl">Photo interval</label>
+                  <div class="segs">
+                    <button type="button" class="seg" [class.on]="it.intervalMode !== 'fixed'" (click)="it.intervalMode = 'tiered'; touch()">By length slabs</button>
+                    <button type="button" class="seg" [class.on]="it.intervalMode === 'fixed'" (click)="it.intervalMode = 'fixed'; touch()">Fixed every N m</button>
+                  </div>
+                  @if (it.intervalMode === 'fixed') {
+                    <app-ui-input label="Every (m)" type="number" placeholder="e.g. 100" [(ngModel)]="it.interval" (ngModelChange)="touch()" />
+                  } @else {
+                    <app-ui-textarea label="Slabs (upTo:every, metres)" [rows]="5" [ngModel]="tiersInput" (ngModelChange)="setTiers(it, $event)"
+                      [hint]="tiersError() ?? 'e.g. 1000:250 = up to 1 km every 250 m; * = beyond'" />
+                    <button type="button" class="link" (click)="resetTiers(it)">Reset to BR default</button>
+                  }
+                  <p class="muted small"><app-icon name="ruler" [size]="12" /> {{ intervalSummary(it) }}</p>
+                </div>
+              }
+              <app-ui-input label="Help text" [(ngModel)]="it.help" (ngModelChange)="touch()" />
+              @if (it.type !== 'formula' && it.type !== 'heading') {
+                <app-ui-checkbox label="Required" [(ngModel)]="it.required" (ngModelChange)="touch()" />
+                <app-ui-checkbox label="Auto-populated / read-only (e.g. from APO)" [(ngModel)]="it.readonly" (ngModelChange)="touch()" />
+              }
+              @if (it.type === 'photo' || it.type === 'file') {
+                <app-ui-checkbox label="Allow multiple" [(ngModel)]="it.multiple" (ngModelChange)="touch()" />
+              }
+              @for (rule of ['showIf', 'requiredIf']; track rule) {
+                @let r = $any(rule);
+                @let c = $any(it)[rule];
+                <fieldset class="cond" [class.on]="!!c">
+                  <legend>
+                    <app-icon [name]="rule === 'showIf' ? 'eye' : 'alert'" [size]="14" />
+                    {{ rule === 'showIf' ? 'Show only when' : 'Required when' }}
+                    @if (c) {
+                      <button type="button" class="link" (click)="setCond(it, r, null)">remove</button>
+                    } @else {
+                      <button type="button" class="link" [disabled]="!conditionSources(it).length" (click)="setCond(it, r, { key: conditionSources(it)[0]?.value ?? '' })">add rule</button>
+                    }
+                  </legend>
+                  @if (c) {
+                    <select [ngModel]="c.key" (ngModelChange)="setCond(it, r, { key: $event, values: [] })" aria-label="Field">
+                      @for (o of conditionSources(it); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                    </select>
+                    <select [ngModel]="c.op || 'in'" (ngModelChange)="setCond(it, r, { op: $event })" aria-label="Operator">
+                      @for (o of condOps; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                    </select>
+                    @if (needsValue(c.op)) {
+                      @let src = sourceField(c.key);
+                      @if (src?.options?.length && !isNumericOp(c.op)) {
+                        <div class="opts">
+                          @for (o of src!.options!; track o) {
+                            <label class="opt"><input type="checkbox" [checked]="(c.values || []).includes(o)"
+                              (change)="toggleCondValue(it, r, o, $any($event.target).checked)" /> {{ o }}</label>
+                          }
+                        </div>
+                      } @else {
+                        <input [ngModel]="condText(c)" (ngModelChange)="setCondValues(it, r, $event)" placeholder="value(s), comma separated" aria-label="Value" />
+                      }
+                    }
+                  }
+                </fieldset>
+              }
+            </div>
+          }
+        } @else {
+          <div class="form">
+            <span class="kind"><app-icon name="layers" [size]="14" /> Section</span>
+            <app-ui-input label="Title" [required]="true" [(ngModel)]="sel.section.title" (ngModelChange)="touch()" />
+            <app-ui-textarea label="Description" [rows]="3" [(ngModel)]="sel.section.description" (ngModelChange)="touch()" />
+            <app-ui-toggle label="Repeatable rows (form array) - enumerator can add rows" [ngModel]="!!sel.section.repeatable" (ngModelChange)="setRepeatable(sel.section, $event)" />
+            @if (sel.section.repeatable) {
+              <div class="rep-props">
+                <app-ui-input label="Rows key" hint="Answers are saved as a list under this key" [(ngModel)]="sel.section.key" (ngModelChange)="touch()" />
+                <app-ui-input label="Add-button text" placeholder="Add fencing type" [(ngModel)]="sel.section.addLabel" (ngModelChange)="touch()" />
+                <div class="row3">
+                  <app-ui-input label="Min rows" type="number" [(ngModel)]="sel.section.minRows" (ngModelChange)="touch()" />
+                  <app-ui-input label="Max rows" type="number" hint="blank = no limit" [(ngModel)]="sel.section.maxRows" (ngModelChange)="touch()" />
+                </div>
+                <label class="lbl">Number of rows comes from</label>
+                <select [ngModel]="sel.section.rowsFromKey || ''" (ngModelChange)="sel.section.rowsFromKey = $event || undefined; touch()" aria-label="Row count field">
+                  <option value="">Enumerator adds rows freely</option>
+                  @for (o of rowCountSources(sel.section); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                </select>
+                <p class="muted small">Every field in this section repeats per row. Show-if rules, formulas and interval-photo lengths look at the same row first. Indicators can't go in a repeatable section.</p>
+              </div>
+            }
+            <p class="muted small">Select a block in the canvas to edit it.</p>
+          </div>
+        }
+      } @else {
+        <app-ui-empty-state icon="settings" heading="Nothing selected" message="Click a section or block to edit its properties." />
+      }
+    </aside>
+  </div>
+}
+
+<app-ui-modal [open]="previewOpen()" [heading]="'Preview - ' + (preview()?.title || name)" icon="eye" size="lg" (closed)="previewOpen.set(false)">
+  @if (preview(); as p) {
+    <p class="muted small pv-hint"><app-icon name="info" [size]="14" /> Live preview - fill answers to test show-if / required-if rules. Nothing is saved.</p>
+    <app-dynamic-form [schema]="$any(p)" [answers]="previewAnswers" [expandAll]="true" />
+  }
+  <div modalFooter>
+    <button class="btn" (click)="checkPreview()"><app-icon name="check-circle" [size]="15" /> Check required</button>
+    <button class="btn" (click)="previewOpen.set(false)">Close</button>
+  </div>
+</app-ui-modal>

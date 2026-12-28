@@ -1,0 +1,15 @@
+<button
+  type="button"
+  role="switch"
+  class="tg"
+  [id]="inputId()"
+  [attr.aria-checked]="value()"
+  [disabled]="disabled()"
+  (click)="flip()"
+>
+  <span class="track"><span class="knob"></span></span>
+  <span class="txt">{{ label() }}<ng-content /></span>
+</button>
+@if (hint()) {
+  <span class="ui-hint">{{ hint() }}</span>
+}

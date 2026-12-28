@@ -1,0 +1,58 @@
+<fieldset>
+  <legend><app-icon name="office" [size]="15" /> Monitoring Entity</legend>
+  <div class="grid">
+    <app-ui-select class="full" label="Monitoring Entity" [required]="true" [options]="entityOptions()" placeholder="Select a Monitoring Entity" hint="Not listed? Add it first under Administration > Monitoring Entities"
+      [ngModel]="form.entityId" (ngModelChange)="onEntity($event)" [readonly]="!isNew()" />
+    <app-ui-select label="State/UT" [required]="true" [options]="stateOptions()" [(ngModel)]="form.stateId" [readonly]="true" />
+    <app-ui-input label="Contact person" [(ngModel)]="form.contactPerson" />
+    <app-ui-input label="Contact email" type="email" [(ngModel)]="form.contactEmail" />
+    <app-ui-input label="Contact mobile" type="tel" [(ngModel)]="form.contactMobile" />
+    <app-ui-textarea class="full" label="Address" [rows]="2" [(ngModel)]="form.contactAddress" />
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend><app-icon name="file-text" [size]="15" /> Work order and contract</legend>
+  <div class="grid">
+    <app-ui-input label="Work order number" [required]="true" [(ngModel)]="form.workOrderNo" />
+    <app-ui-input label="Work order date" type="date" [required]="true" [(ngModel)]="form.workOrderDate" />
+    <div class="full">
+      <app-ui-file-upload label="Work order copy" accept="application/pdf,image/*" [maxSizeMb]="20" (files)="upload('workOrderFileId', $event)" />
+      @if (form.workOrderFileId) { <small class="ok"><app-icon name="file-check" [size]="13" /> {{ fileNames()['workOrderFileId'] || 'Uploaded' }}</small> }
+    </div>
+    <app-ui-input label="Contract number" [required]="true" [(ngModel)]="form.contractNo" />
+    <app-ui-input label="Contract date" type="date" [required]="true" [(ngModel)]="form.contractDate" />
+    <div class="full">
+      <app-ui-file-upload label="Signed contract" accept="application/pdf,image/*" [maxSizeMb]="20" (files)="upload('contractFileId', $event)" />
+      @if (form.contractFileId) { <small class="ok"><app-icon name="file-check" [size]="13" /> {{ fileNames()['contractFileId'] || 'Uploaded' }}</small> }
+    </div>
+    <app-ui-input label="Contract value (INR)" type="number" [(ngModel)]="form.contractValue" />
+    <app-ui-input label="Financial year (optional)" placeholder="e.g. 2026-2027; blank = whole tenure" [(ngModel)]="form.cycle" />
+    <app-ui-input label="Start date" type="date" [required]="true" [ngModel]="form.startDate" (ngModelChange)="onStart($event)" />
+    <app-ui-input label="End date" type="date" [(ngModel)]="form.endDate" [hint]="'Defaults to ' + tenure() + ' years from the start date'" />
+    <app-ui-input label="Monitoring percentage of sites" type="number" [required]="true" [(ngModel)]="form.monitoringPercent"
+      [hint]="'Minimum ' + minPercent() + '%; the State/UT may monitor more sites'" />
+  </div>
+</fieldset>
+
+@if (isNew()) {
+  <fieldset>
+    <legend><app-icon name="user-plus" [size]="15" /> Portal Facilitator login</legend>
+    <p class="muted small">The login is created now but stays inactive until the State/UT activates the assignment. Login details are then sent by email.</p>
+    <div class="grid">
+      <app-ui-input label="Full name" [required]="true" [(ngModel)]="form.fullName" />
+      <app-ui-input label="Login ID" [required]="true" [(ngModel)]="form.username" />
+      <app-ui-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" />
+      <app-ui-input label="Mobile (WhatsApp)" type="tel" [required]="true" [(ngModel)]="form.mobile" />
+      <app-ui-input label="Designation" [(ngModel)]="form.designation" />
+    </div>
+  </fieldset>
+}
+
+<app-ui-textarea label="Remarks" [rows]="2" [(ngModel)]="form.remarks" />
+
+@if (formError(); as e) { <p class="muted small">{{ e }}</p> }
+<div class="foot">
+  <button class="btn" type="button" (click)="cancelled.emit()">Cancel</button>
+  <button class="btn primary" type="button" [disabled]="busy() || !!formError()" (click)="save()"><app-icon name="save" [size]="15" /> {{ isNew() ? 'Save as draft' : 'Save changes' }}</button>
+</div>

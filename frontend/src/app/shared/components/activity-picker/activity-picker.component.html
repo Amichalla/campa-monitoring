@@ -1,0 +1,38 @@
+<div class="filters">
+  <app-ui-select label="Activity head" [options]="headingOptions()" placeholder="Select head (Act / Rules)" [ngModel]="headingId()" (ngModelChange)="setHeading($event)" />
+  <app-ui-select label="Sub-activity" [options]="subOptions()" [placeholder]="headingId() ? 'All sub-activities' : 'Select a head first'" [readonly]="!headingId()" [ngModel]="subId()" (ngModelChange)="setSub($event)" />
+  <app-ui-select label="Work type" [options]="workTypeOptions()" [placeholder]="subId() ? 'All work types' : 'Select a sub-activity first'" [readonly]="!subId()" [ngModel]="workTypeId()" (ngModelChange)="setWorkType($event)" />
+  <app-ui-input label="Search" icon="search" placeholder="Activity name" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+</div>
+
+@if (headingId()) {
+  <div class="bar">
+    <label class="chk"><input type="checkbox" [checked]="allChecked()" [disabled]="!pickable().length" (change)="toggleAll()" /> Select all ({{ pickable().length }})</label>
+    <label class="chk"><input type="checkbox" [checked]="onlyUnlinked()" (change)="onlyUnlinked.set(!onlyUnlinked())" /> Only activities without a form</label>
+    <span class="grow"></span>
+    <button type="button" class="btn sm primary" [disabled]="!selected().size" (click)="emit()"><app-icon name="link" [size]="15" /> {{ actionLabel() }} ({{ selected().size }})</button>
+  </div>
+  <div class="list" [class.busy]="loading()">
+    @for (r of visible(); track r.id) {
+      <label class="row" [class.mine]="isMine(r)" [class.locked]="isLocked(r)" [class.on]="selected().has(r.id)"
+        [title]="isLocked(r) ? 'Form already built for this activity (' + r.logframeCode + ') - it is assigned automatically to every work with this activity' : ''">
+        <input type="checkbox" [checked]="isMine(r) || isLocked(r) || selected().has(r.id)" [disabled]="isMine(r) || isLocked(r)" (change)="toggle(r)" />
+        <span class="nm">
+          <b>{{ r.name }}</b>
+          <small class="muted">{{ r.subActivityName }} · {{ r.workTypeName }}</small>
+        </span>
+        @if (isMine(r)) {
+          <span class="tag ok">Linked here</span>
+        } @else if (r.logframeCode) {
+          <span class="tag" [class.lk]="isLocked(r)" [title]="r.logframeName || ''">@if (isLocked(r)) {<app-icon name="lock" [size]="11" /> Form built · }{{ r.logframeCode }}</span>
+        } @else {
+          <span class="tag none">No form</span>
+        }
+      </label>
+    } @empty {
+      <p class="muted empty">{{ loading() ? 'Loading…' : 'No activities match the filters.' }}</p>
+    }
+  </div>
+} @else {
+  <p class="muted empty">Choose an activity head (Section 6(a), Rule 5(2), …) to list its CAMPA activities.</p>
+}

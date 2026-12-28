@@ -1,0 +1,52 @@
+<app-ui-page-banner heading="State/UT Authority Dashboard" [subtitle]="'Overview of CAMPA Monitoring & Evaluation' + (data()?.stateName ? ' - ' + data()!.stateName : '')" icon="bars">
+  @if (data()?.pendingReviews) {
+    <a class="btn sm primary" routerLink="/packages"><app-icon name="file-check" [size]="16" /> {{ data()!.pendingReviews }} report(s) awaiting review</a>
+  }
+  <a class="btn sm outline" routerLink="/analytics"><app-icon name="chart" [size]="16" /> Activity analytics</a>
+  <a class="btn sm outline" routerLink="/tracker"><app-icon name="check-circle" [size]="16" /> Work completion tracker</a></app-ui-page-banner>
+
+@if (error()) { <div class="alert err">{{ error() }} <button class="link" (click)="load()">Retry</button></div> }
+
+<app-dashboard-top [stats]="data()?.stats ?? null" [slides]="slides" [links]="{ packages: '/packages', sites: '/packages', funds: '/dashboard/details/funds', area: '/dashboard/details/area' }" />
+
+<div class="cols">
+  <app-ui-panel heading="Package Status and Reports" icon="file-text" [flush]="true">
+    <span panelActions><button class="btn sm" (click)="export()"><app-icon name="excel" [size]="16" /> Excel</button></span>
+    <div class="scroll">
+      <table class="table">
+        <thead><tr><th>Financial Year</th><th>Package</th><th>Status</th><th>Half yearly / Annual Report</th><th class="c">Action</th></tr></thead>
+        <tbody>
+          @for (p of rows(); track p.id) {
+            <tr>
+              <td>{{ p.cycle }}</td>
+              <td><a [routerLink]="['/packages', p.id]">{{ p.packageLabel }}</a><small class="muted d">{{ p.entityName }}</small></td>
+              <td><app-ui-status-pill [status]="p.status" [text]="p.statusLabel" /></td>
+              <td>
+                @if (p.midTerm || p.finalReport) {
+                  @if (p.midTerm) { <a [routerLink]="['/packages', p.id]" fragment="reports" [class.red]="pending(p.midTerm)">Half yearly v{{ p.midTerm.version }}</a> }
+                  @if (p.midTerm && p.finalReport) { <span class="muted"> | </span> }
+                  @if (p.finalReport) { <a [routerLink]="['/packages', p.id]" fragment="reports" [class.red]="pending(p.finalReport)">Annual v{{ p.finalReport.version }}</a> }
+                } @else { <span class="muted">-</span> }
+              </td>
+              <td class="c">
+                <a class="btn sm primary" [routerLink]="['/packages', p.id]">{{ canUpdate(p) ? 'View / Update' : 'View' }}</a>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5"><app-ui-empty-state icon="package" heading="No packages for your State/UT yet" message="Packages appear after the National Authority's scheduled selection runs." /></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </app-ui-panel>
+
+  <aside class="note" role="note">
+    <span class="ni"><app-icon name="info" [size]="18" /></span>
+    <div>
+      <b>Note:</b>
+      <p><span class="red">Red color</span> indicates that the report approval is pending. Once clicked, a prompt to approve or return the report
+        (with comments from the State/UT Authority) will be provided.</p>
+      <p>Approved reports are automatically shared with the National Authority.</p>
+    </div>
+  </aside>
+</div>

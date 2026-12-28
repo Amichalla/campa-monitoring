@@ -1,0 +1,40 @@
+<div class="page-head">
+  <div><h2>Notifications</h2><p class="muted">{{ unread() }} unread</p></div>
+  <div class="actions">
+    <button class="btn" (click)="readAll()" [disabled]="!unread()"><app-icon name="check" /> Mark all read</button>
+    <button class="btn" (click)="load()"><app-icon name="refresh" /></button>
+  </div>
+</div>
+@if (auth.isNational()) {
+  <details class="card">
+    <summary><b><app-icon name="megaphone" /> Broadcast push to all users</b></summary>
+    <div class="bc">
+      <input placeholder="Title" [(ngModel)]="bc.title" />
+      <textarea rows="2" placeholder="Message" [(ngModel)]="bc.body"></textarea>
+      <input placeholder="Link (e.g. /inspections)" [(ngModel)]="bc.url" />
+      <button class="btn primary" (click)="broadcast()" [disabled]="!bc.title">Send</button>
+    </div>
+  </details>
+}
+<div class="card list">
+  @for (n of items(); track n.id) {
+    <div class="it" [class.unread]="!n.read" (click)="open(n)">
+      <span class="dot"></span>
+      <div class="tx">
+        <div class="meta-top">
+          @if (n.notificationId) { <span class="ref">{{ n.notificationId }}</span> }
+          <span class="state" [class.on]="!n.read">{{ n.read ? 'Read' : 'Unread' }}</span>
+        </div>
+        <b>{{ n.title }}</b>@if (n.body) {<p>{{ n.body }}</p>}
+        <small class="muted">
+          {{ n.createdAt | date: 'dd MMM yyyy, HH:mm' }}
+          @if (n.stateName) { · {{ n.stateName }} }
+          @if (n.entityName) { · {{ n.entityName }} }
+          @if (n.recipientName) { · To: {{ n.recipientName }} }
+        </small>
+        @if (n.url) { <small class="go">Open <app-icon name="arrow-right" [size]="12" /></small> }
+      </div>
+      <button class="btn sm" (click)="del(n, $event)" title="Delete"><app-icon name="x" /></button>
+    </div>
+  } @empty { <p class="muted">No notifications yet.</p> }
+</div>

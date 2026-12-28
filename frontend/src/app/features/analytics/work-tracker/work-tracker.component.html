@@ -1,0 +1,150 @@
+<app-ui-page-banner [heading]="'Work Completion Tracker' | t" icon="target"
+  [subtitle]="'A work is 100% complete only when every one of its activities is complete, across all financial years.' | t">
+  <button class="btn sm" type="button" (click)="export('excel')"><app-icon name="excel" /> Excel</button>
+  <button class="btn sm" type="button" (click)="export('pdf')"><app-icon name="pdf" /> PDF</button>
+  <button class="btn sm" type="button" (click)="print()"><app-icon name="print" /> {{ 'Print' | t }}</button>
+</app-ui-page-banner>
+
+<section class="card filters no-print" aria-label="Filters">
+  <div class="fgrid">
+    <app-location-picker class="loc" compact [allLabel]="'All' | t" [ngModel]="loc()" (ngModelChange)="set(loc, $event)" />
+    <app-ui-select [label]="'Financial year' | t" [placeholder]="'All' | t" [options]="finYears()"
+      [ngModel]="finYear()" (ngModelChange)="set(finYear, $event)" />
+    <app-ui-select [label]="'Activity head' | t" [placeholder]="'All' | t" [options]="headings()"
+      [ngModel]="heading()" (ngModelChange)="set(heading, $event)" />
+    <app-ui-select [label]="'Sub-activity' | t" [placeholder]="'All' | t" [options]="subActivities()"
+      [ngModel]="subActivity()" (ngModelChange)="set(subActivity, $event)" />
+    <app-ui-select [label]="'Work type' | t" [placeholder]="'All' | t" [options]="workTypes()"
+      [ngModel]="workType()" (ngModelChange)="set(workType, $event)" />
+    <label class="search">
+      <span class="ui-label">{{ 'Search' | t }}</span>
+      <span class="sbox"><app-icon name="search" />
+        <input type="search" [placeholder]="'Work code, division, activity…' | t" [ngModel]="q()" (ngModelChange)="onSearch($event)" /></span>
+    </label>
+  </div>
+  <div class="chips" role="group" aria-label="Status">
+    <button type="button" class="chip" [class.on]="!status()" (click)="set(status, null)">{{ 'All' | t }}</button>
+    @for (s of statuses; track s.key) {
+      <button type="button" class="chip st-{{ s.key }}" [class.on]="status() === s.key" (click)="set(status, s.key)">
+        <app-icon [name]="s.icon" /> {{ s.label | t }}
+      </button>
+    }
+    <span class="spacer"></span>
+    <button class="btn sm" type="button" (click)="resetFilters()"><app-icon name="reset" /> {{ 'Reset' | t }}</button>
+  </div>
+</section>
+
+@if (error()) {
+  <div class="alert err" role="alert">{{ error() }}</div>
+}
+
+@if (data(); as d) {
+  <div class="kpis" [class.dim]="loading()">
+    <div class="kpi"><div class="lbl">{{ 'Works tracked' | t }}</div><div class="val">{{ d.summary.works | number }}</div>
+      <div class="sub">{{ d.summary.multiYear | number }} {{ 'span multiple years' | t }}</div></div>
+    <div class="kpi ok"><div class="lbl">{{ 'Complete (100%)' | t }}</div><div class="val">{{ d.summary.complete | number }}</div>
+      <div class="sub">{{ (d.summary.works ? (d.summary.complete * 100 / d.summary.works) : 0) | number: '1.0-1' }}% {{ 'of works' | t }}</div></div>
+    <div class="kpi mid"><div class="lbl">{{ 'In progress' | t }}</div><div class="val">{{ d.summary.inProgress | number }}</div></div>
+    <div class="kpi lo"><div class="lbl">{{ 'Not started' | t }}</div><div class="val">{{ d.summary.notStarted | number }}</div></div>
+    <div class="kpi"><div class="lbl">{{ 'Average completion' | t }}</div><div class="val">{{ d.summary.avgCompletionPct | number: '1.0-1' }}%</div>
+      <div class="meter"><span [style.width.%]="d.summary.avgCompletionPct" [class]="pctClass(d.summary.avgCompletionPct)"></span></div></div>
+  </div>
+
+  <div class="charts">
+    @if (statusSpec(); as s) {
+      <section class="card"><h3 class="dash-title">{{ 'Works by completion status' | t }}</h3><app-hc-chart [spec]="s" [height]="260" /></section>
+    }
+    @if (yearSpec(); as s) {
+      <section class="card"><h3 class="dash-title">{{ 'Activities completed per financial year' | t }}</h3><app-hc-chart [spec]="s" [height]="260" /></section>
+    }
+  </div>
+
+  <section class="card register" [class.dim]="loading()">
+    <header class="rhead">
+      <h3 class="dash-title">{{ 'Completion register' | t }}</h3>
+      <span class="muted small">{{ d.total | number }} {{ 'works' | t }}</span>
+    </header>
+    @if (!d.items.length) {
+      <p class="muted empty">{{ 'No data for the selected filters' | t }}</p>
+    } @else {
+      <div class="scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="sn">#</th><th>{{ 'Work' | t }}</th><th class="hide-m">{{ 'Division' | t }}</th><th>{{ 'Years' | t }}</th>
+              <th class="num">{{ 'Activities' | t }}</th><th class="prog">{{ 'Completion' | t }}</th>
+              <th class="num hide-m">{{ 'Fund utilised' | t }}</th><th>{{ 'Status' | t }}</th><th class="no-print"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (w of d.items; track w.key; let i = $index) {
+              @let open = expanded().has(w.key);
+              <tr [class.open]="open">
+                <td class="sn">{{ d.page * d.size + i + 1 }}</td>
+                <td>
+                  <b class="code">{{ w.workCode }}</b>
+                  @if (w.workCodes.length > 1) { <span class="badge my">+{{ w.workCodes.length - 1 }} {{ 'linked' | t }}</span> }
+                  <div class="muted small">{{ w.subActivity || w.heading }}</div>
+                </td>
+                <td class="hide-m small">{{ w.divisionName }}</td>
+                <td><div class="yrs">@for (y of w.parts; track y.finYear + y.workCode) {
+                  <span class="yr" [class.done]="y.activities && y.completed === y.activities" [title]="y.workCode + ' · ' + y.completed + '/' + y.activities">{{ y.finYear }}</span>
+                }</div></td>
+                <td class="num">{{ w.completedActivities }} / {{ w.totalActivities }}</td>
+                <td class="prog"><div class="meter"><span [style.width.%]="w.completionPct" [class]="pctClass(w.completionPct)"></span></div>
+                  <small>{{ w.completionPct | number: '1.0-1' }}%</small></td>
+                <td class="num hide-m">{{ lakh(w.fundUtilised) }}</td>
+                <td><span class="badge st st-{{ w.status }}"><app-icon [name]="statusIcon(w.status)" /> {{ statusLabel(w.status) | t }}</span></td>
+                <td class="no-print">
+                  <button class="ib" type="button" (click)="toggle(w)" [attr.aria-expanded]="open" [title]="'Details' | t">
+                    <app-icon [name]="open ? 'chevron-up' : 'chevron-down'" />
+                  </button>
+                </td>
+              </tr>
+              @if (open) {
+                <tr class="detail">
+                  <td></td>
+                  <td colspan="8">
+                    <div class="dgrid">
+                      <div>
+                        <div class="ornament">{{ 'Year-wise parts' | t }}</div>
+                        <table class="table compact">
+                          <thead><tr><th>{{ 'Financial year' | t }}</th><th>{{ 'Work code' | t }}</th><th>{{ 'Work type' | t }}</th><th class="num">{{ 'Done' | t }}</th><th class="no-print"></th></tr></thead>
+                          <tbody>
+                            @for (p of w.parts; track p.finYear + p.workCode) {
+                              <tr><td>{{ p.finYear }}</td><td>{{ p.workCode }}</td><td>{{ p.workType || '-' }}</td>
+                                <td class="num">{{ p.completed }} / {{ p.activities }}</td>
+                                <td class="no-print"><a class="link" routerLink="/works" [queryParams]="{ q: p.workCode }">{{ 'Open' | t }}</a></td></tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                      <div>
+                        <div class="ornament">{{ 'Pending activities' | t }}</div>
+                        @if (w.pendingActivities.length) {
+                          <ul class="pending">@for (a of w.pendingActivities; track $index) { <li><app-icon name="hourglass" /> {{ a }}</li> }</ul>
+                        } @else {
+                          <p class="ok-msg"><app-icon name="check-circle" /> {{ 'All activities complete - work is 100% done.' | t }}</p>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <nav class="pager no-print" aria-label="Pagination">
+        <button class="btn sm" type="button" [disabled]="page() === 0" (click)="page.set(page() - 1)"><app-icon name="chevron-left" /></button>
+        <span>{{ 'Page' | t }} {{ page() + 1 }} / {{ pages() }}</span>
+        <button class="btn sm" type="button" [disabled]="page() + 1 >= pages()" (click)="page.set(page() + 1)"><app-icon name="chevron-right" /></button>
+        <select [ngModel]="size()" (ngModelChange)="set(size, $event)" aria-label="Rows per page">
+          <option [ngValue]="25">25</option><option [ngValue]="50">50</option><option [ngValue]="100">100</option>
+        </select>
+      </nav>
+    }
+  </section>
+} @else if (loading()) {
+  <div class="page-loading"></div>
+}

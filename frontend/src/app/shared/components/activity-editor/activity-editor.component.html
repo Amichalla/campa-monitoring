@@ -1,0 +1,18 @@
+<div class="backdrop" (click)="cancel.emit()"></div>
+<div class="dlg card" role="dialog" aria-modal="true" [attr.aria-label]="activity() ? 'Edit activity' : 'Add activity'">
+  <h3><app-icon name="activity" /> {{ activity() ? 'Edit activity' : 'Add your own activity' }}</h3>
+  <p class="muted small">{{ activity() ? 'Changes apply to new inspections; existing inspections are not affected.' : 'Use this for activities that are not in the CAMPA progress API. You can then design a logbook form for it.' }}</p>
+  <div class="grid">
+    <label class="wide">Activity name *<input [(ngModel)]="m.name" placeholder="e.g. Bamboo plantation in degraded land" /></label>
+    <label>Category<select [(ngModel)]="m.category"><option value="MANDATORY">Mandatory</option><option value="NPV">NPV</option><option value="OTHER">Other</option></select></label>
+    <label>Group / parent activity<input [(ngModel)]="m.groupName" list="act-groups" placeholder="e.g. Compensatory Afforestation" />
+      <datalist id="act-groups">@for (g of groups(); track g) { <option [value]="g"></option> }</datalist></label>
+    <label>Unit<input [(ngModel)]="m.unit" placeholder="ha / km / nos" /></label>
+    <label>Work type<input [(ngModel)]="m.workType" placeholder="optional" /></label>
+    @if (!activity()) { <label>Code<input [(ngModel)]="m.code" placeholder="auto if blank" /></label> }
+  </div>
+  <div class="row">
+    <button class="btn primary" (click)="save()" [disabled]="busy() || !m.name.trim()"><app-icon name="save" /> {{ busy() ? 'Saving…' : 'Save activity' }}</button>
+    <button class="btn" (click)="cancel.emit()">Cancel</button>
+  </div>
+</div>

@@ -1,0 +1,65 @@
+<div class="ui-field" [class.ui-invalid]="!!errorText">
+  @if (label()) {
+    <label class="ui-label" [id]="inputId() + '-lbl'">{{ label() }}@if (isRequired) {<span class="req" aria-hidden="true">*</span>}</label>
+  }
+  <div class="ms">
+    <button
+      type="button"
+      class="ui-box trigger"
+      [class.disabled]="disabled()"
+      [disabled]="disabled()"
+      [attr.aria-expanded]="open()"
+      aria-haspopup="listbox"
+      [attr.aria-labelledby]="inputId() + '-lbl'"
+      (click)="toggleOpen()"
+    >
+      <span class="chips">
+        @if (selectedOpts().length === 0) {
+          <span class="ph">{{ placeholder() }}</span>
+        } @else if (selectedOpts().length > maxChips()) {
+          <span class="chip">{{ selectedOpts().length }} selected</span>
+        } @else {
+          @for (o of selectedOpts(); track $index) {
+            <span class="chip">{{ o.label }}<span class="x" role="button" tabindex="-1" (click)="remove(o, $event)" aria-label="Remove">×</span></span>
+          }
+        }
+      </span>
+      @if (selectedOpts().length) {
+        <span class="clear" role="button" tabindex="-1" (click)="clear($event)" aria-label="Clear all"><app-icon name="x" [size]="16" /></span>
+      }
+      <app-icon class="chev" [name]="open() ? 'chevron-up' : 'chevron-down'" [size]="18" />
+    </button>
+
+    @if (open()) {
+      <div class="pop" role="listbox" aria-multiselectable="true">
+        @if (searchable()) {
+          <div class="search">
+            <app-icon name="search" [size]="16" />
+            <input type="search" placeholder="Search…" [value]="query()" (input)="query.set($any($event.target).value)" aria-label="Search options" />
+          </div>
+        }
+        @if (filtered().length) {
+          <label class="opt all">
+            <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" />
+            <span>Select all{{ query() ? ' (filtered)' : '' }}</span>
+          </label>
+        }
+        <div class="list">
+          @for (o of filtered(); track $index) {
+            <label class="opt" [class.dis]="o.disabled" role="option" [attr.aria-selected]="isSelected(o)">
+              <input type="checkbox" [checked]="isSelected(o)" [disabled]="o.disabled" (change)="toggle(o)" />
+              <span>{{ o.label }}@if (o.hint) {<small>{{ o.hint }}</small>}</span>
+            </label>
+          } @empty {
+            <p class="none">No matches</p>
+          }
+        </div>
+      </div>
+    }
+  </div>
+  @if (errorText) {
+    <span class="ui-error" role="alert">{{ errorText }}</span>
+  } @else if (hint()) {
+    <span class="ui-hint">{{ hint() }}</span>
+  }
+</div>

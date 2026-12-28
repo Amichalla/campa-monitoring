@@ -1,0 +1,17 @@
+<div class="page-head"><div><h2>New site inspection</h2><p class="muted">Start an inspection yourself or assign it to a member of your team.</p></div></div>
+<div class="card grid-form">
+  <label>Activity *<select [(ngModel)]="r.activityId" (ngModelChange)="loadForms()"><option [ngValue]="null">— Select —</option>
+    @for (a of activities(); track a.id) { <option [ngValue]="a.id">{{ a.category }} · {{ a.name }}</option> }</select></label>
+  <label>Logbook form <small class="muted">(assigned automatically from the activity)</small><input readonly [value]="r.activityId ? (forms()[0]?.name || 'Auto-generated for this activity') : 'Select an activity first'" /></label>
+  <label>Site / plantation name *<input [(ngModel)]="r.siteName" /></label>
+  <label>State / UT<select [(ngModel)]="r.stateName"><option [ngValue]="null">—</option>@for (s of states; track s) { <option [value]="s">{{ s }}</option> }</select></label>
+  <label>Forest division<input [(ngModel)]="r.divisionName" /></label>
+  <label>Financial year<select [(ngModel)]="r.finYear">@for (y of years; track y) { <option [value]="y">{{ y }}</option> }</select></label>
+  @if (team().length) {
+    <label>Assign to<select [(ngModel)]="r.assigneeId">@if (canSelf()) { <option [ngValue]="null">Myself (team lead)</option> }
+      @for (u of team(); track u.id) { <option [ngValue]="u.id">{{ u.fullName }} — {{ u.roleLabel }}@if (u.teamLeadName) { (TL: {{ u.teamLeadName }})}</option> }</select></label>
+    <label>Due date<input type="date" [(ngModel)]="r.dueDate" /></label>
+  }
+</div>
+<div class="row-actions"><button class="btn primary" (click)="create()" [disabled]="busy() || !r.activityId || !r.siteName || (!r.assigneeId && !canSelf())">{{ r.assigneeId ? 'Assign inspection' : 'Start inspection' }}</button>
+  <button class="btn" (click)="cancel()">Cancel</button></div>

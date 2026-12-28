@@ -1,0 +1,25 @@
+@use 'abstracts' as *;
+
+// Shared field chrome (label, hint, error) for every ui-* form control.
+:host { display: block; min-width: 0; }
+
+.ui-field { display: flex; flex-direction: column; gap: .3rem; }
+
+.ui-label {
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--ink);
+  .req { color: var(--danger); margin-left: 2px; }
+}
+
+.ui-hint { font-size: .78rem; color: var(--muted); }
+
+.ui-error {
+  font-size: .78rem;
+  color: var(--danger);
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.ui-invalid .ui-box { border-color: var(--danger) !important; }

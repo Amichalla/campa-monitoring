@@ -1,0 +1,20 @@
+@use 'abstracts' as *;
+
+:host { display: block; margin-bottom: space(4); }
+
+.top {
+  display: grid;
+  gap: space(4);
+  grid-template-columns: minmax(0, 1fr);
+  // Carousel spans full width while the KPI stat cards are hidden.
+  // @include up(xl) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+}
+.hero { min-height: 220px; @include up(lg) { min-height: 320px; } }
+.side { display: grid; gap: space(3); align-content: start; &:empty { display: none; } }
+.stats {
+  display: grid;
+  gap: space(3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  @include up(sm) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  &.five { @include up(lg) { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+}

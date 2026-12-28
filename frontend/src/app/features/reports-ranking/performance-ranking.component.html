@@ -1,0 +1,138 @@
+<app-ui-page-banner heading="Performance & Ranking"
+  [subtitle]="'Monitoring performance by entity, activity, year, division or enumerator - ' + (report()?.scope || '') + '. Top 5 and bottom 5 are ranked by the performance index.'"
+  icon="trophy" />
+
+@if (error()) {
+  <div class="alert err">{{ error() }}</div>
+}
+
+<form class="filters" (ngSubmit)="load()">
+  <label>Group by
+    <select name="groupBy" [(ngModel)]="f.groupBy" (ngModelChange)="load()">
+      @for (g of groups(); track g.value) { <option [value]="g.value">{{ g.label }}</option> }
+    </select>
+  </label>
+  @if (isNational()) {
+    <label>State/UT
+      <select name="state" [(ngModel)]="f.state" (ngModelChange)="load()">
+        <option [ngValue]="undefined">All States/UTs</option>
+        @for (s of report()?.options?.states; track s) { <option [value]="s">{{ s }}</option> }
+      </select>
+    </label>
+  }
+  <label>Year
+    <select name="finYear" [(ngModel)]="f.finYear" (ngModelChange)="load()">
+      <option [ngValue]="undefined">All years</option>
+      @for (y of report()?.options?.years; track y) { <option [value]="y">{{ y }}</option> }
+    </select>
+  </label>
+  <label>Division
+    <select name="division" [(ngModel)]="f.division" (ngModelChange)="load()">
+      <option [ngValue]="undefined">All divisions</option>
+      @for (d of report()?.options?.divisions; track d) { <option [value]="d">{{ d }}</option> }
+    </select>
+  </label>
+  <label>Activity
+    <select name="activity" [(ngModel)]="f.activity" (ngModelChange)="load()">
+      <option [ngValue]="undefined">All activities</option>
+      @for (a of report()?.options?.activities; track a) { <option [value]="a">{{ a }}</option> }
+    </select>
+  </label>
+  @if (!auth.has('FACILITATOR')) {
+    <label>Facilitator
+      <select name="facilitatorId" [(ngModel)]="f.facilitatorId" (ngModelChange)="load()">
+        <option [ngValue]="undefined">All facilitators</option>
+        @for (x of report()?.options?.facilitators; track x.id) { <option [ngValue]="x.id">{{ x.name }}{{ x.stateName ? ' - ' + x.stateName : '' }}</option> }
+      </select>
+    </label>
+  }
+  <button class="btn sm" type="button" (click)="reset()">Reset</button>
+</form>
+
+@if (report()?.overall; as o) {
+  <div class="stats">
+    <app-ui-stat-card label="Activity forms" [value]="o.total" icon="file-text" [loading]="loading()" />
+    <app-ui-stat-card label="Approved" [value]="o.approved" icon="check-circle" tone="teal" [loading]="loading()" />
+    <app-ui-stat-card label="Pending" [value]="o.pending" icon="clock" tone="amber" [loading]="loading()" />
+    <app-ui-stat-card label="Completion" [value]="o.completionPct + '%'" icon="target" tone="blue" [loading]="loading()" />
+    <app-ui-stat-card label="Performance index" [value]="o.performanceIndex" [sublabel]="o.grade" icon="trophy" tone="earth" [loading]="loading()" />
+  </div>
+}
+
+@if (report(); as r) {
+  @if (r.rows.length) {
+    <div class="rank">
+      <app-ui-panel [heading]="'Top ' + r.top.length + ' - ' + groupLabel()" icon="trophy">
+        <ol class="board top">
+          @for (x of r.top; track x.key) {
+            <li>
+              <span class="pos">{{ x.rank }}</span>
+              <span class="who"><b>{{ x.label }}</b>@if (x.subLabel || x.stateName) {<small class="muted d">{{ x.subLabel || x.stateName }}</small>}</span>
+              <span class="pi {{ tone(x) }}">{{ x.performanceIndex | number: '1.1-1' }}<small>{{ x.grade }}</small></span>
+            </li>
+          }
+        </ol>
+      </app-ui-panel>
+      <app-ui-panel [heading]="'Bottom ' + r.bottom.length + ' - ' + groupLabel()" icon="warning">
+        @if (!r.bottom.length) {
+          <p class="muted pad">Need more than 5 {{ groupLabel().toLowerCase() }} rows to show a separate bottom 5.</p>
+        } @else {
+          <ol class="board bottom">
+            @for (x of r.bottom; track x.key) {
+              <li>
+                <span class="pos">{{ x.rank }}</span>
+                <span class="who"><b>{{ x.label }}</b>@if (x.subLabel || x.stateName) {<small class="muted d">{{ x.subLabel || x.stateName }}</small>}</span>
+                <span class="pi {{ tone(x) }}">{{ x.performanceIndex | number: '1.1-1' }}<small>{{ x.grade }}</small></span>
+              </li>
+            }
+          </ol>
+        }
+      </app-ui-panel>
+    </div>
+  }
+
+  <app-ui-panel [heading]="'All ' + groupLabel() + ' rows (' + r.rows.length + ')'" [flush]="true">
+    <div class="scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="num">Rank</th><th>{{ groupLabel() }}</th><th class="num">Forms</th><th class="num">Pending</th><th class="num">Submitted</th>
+            <th class="num">Approved</th><th class="num">Returned</th><th class="num">Overdue</th><th class="num">Completion %</th>
+            <th class="num">First-time-right %</th><th class="num">Score (0-5)</th><th class="num">Index</th><th>Grade</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (x of r.rows; track x.key) {
+            <tr>
+              <td class="num"><b>{{ x.rank }}</b></td>
+              <td><b>{{ x.label }}</b>@if (x.subLabel || x.stateName) {<small class="muted d">{{ x.subLabel || x.stateName }}</small>}</td>
+              <td class="num">{{ x.total }}</td>
+              <td class="num">{{ x.pending }}</td>
+              <td class="num">{{ x.submitted }}</td>
+              <td class="num">{{ x.approved }}</td>
+              <td class="num">{{ x.returned }}</td>
+              <td class="num">{{ x.overdue }}</td>
+              <td class="num">{{ x.completionPct | number: '1.0-1' }}</td>
+              <td class="num">{{ x.firstTimeRightPct | number: '1.0-1' }}</td>
+              <td class="num">{{ x.weightedScore ?? '-' }}</td>
+              <td class="num"><span class="pi sm {{ tone(x) }}">{{ x.performanceIndex | number: '1.1-1' }}</span></td>
+              <td>{{ x.grade }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="13"><app-ui-empty-state icon="trophy" heading="No monitoring data" message="No activity forms match these filters yet." /></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </app-ui-panel>
+} @else if (loading()) {
+  <div class="page-loading"></div>
+}
+
+<app-ui-panel heading="How the ranking works" icon="info" class="how">
+  <ul>
+    <li><b>Performance index (0-100)</b> = 50% quality (weighted log-frame score out of 5) + 30% completion (forms submitted or approved) + 20% first-time-right (submitted without being returned).</li>
+    <li>Ties are broken by the number of approved forms. Rows without any form are not ranked.</li>
+    <li>National sees all States/UTs; a State/UT authority sees only its own State/UT; a Portal Facilitator sees its own work.</li>
+  </ul>
+</app-ui-panel>

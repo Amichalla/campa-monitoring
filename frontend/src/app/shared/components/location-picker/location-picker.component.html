@@ -1,0 +1,33 @@
+<div class="loc" [class.compact]="compact()" role="group" aria-label="Location">
+  <app-ui-select
+    [label]="compact() ? '' : 'State / UT'"
+    icon="pin"
+    [options]="stateOptions()"
+    [placeholder]="failed() ? 'States unavailable' : (compact() ? allLabel() + ' states' : 'Select State / UT')"
+    [required]="required()"
+    [readonly]="lockState() || readonly()"
+    [ngModel]="value().stateId"
+    (ngModelChange)="onState($event)"
+  />
+  @if (showCircle()) {
+    <app-ui-select
+      [label]="compact() ? '' : 'Circle'"
+      [options]="circleOptions()"
+      [placeholder]="!value().stateId ? 'Select a state first' : (loading() ? 'Loading circles…' : allLabel() + ' circles')"
+      [readonly]="!value().stateId || readonly()"
+      [ngModel]="value().circleId"
+      (ngModelChange)="onCircle($event)"
+    />
+  }
+  @if (showDivision()) {
+    <app-ui-select
+      [label]="compact() ? '' : 'Division'"
+      [options]="divisionOptions()"
+      [placeholder]="!value().stateId ? 'Select a state first' : allLabel() + ' divisions'"
+      [readonly]="!value().stateId || readonly()"
+      [hint]="compact() || !value().stateId ? '' : divisions().length + ' division(s)'"
+      [ngModel]="value().divId"
+      (ngModelChange)="onDivision($event)"
+    />
+  }
+</div>

@@ -1,0 +1,41 @@
+@use 'abstracts' as *;
+
+:host { display: block; }
+.scroll { overflow-x: auto; @include scrollbar; }
+.d { display: block; }
+.num { text-align: right; white-space: nowrap; }
+.pad { padding: space(2); margin: 0; }
+.filters {
+  display: flex; flex-wrap: wrap; gap: space(2); align-items: flex-end; margin-bottom: space(3);
+  label { display: flex; flex-direction: column; gap: .2rem; font-size: .8rem; color: var(--muted); font-weight: 600; }
+  select { min-width: 11rem; max-width: 18rem; padding: .45rem .7rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); color: var(--fg); font: inherit; font-weight: 400; }
+}
+.stats {
+  display: grid; gap: space(2); margin-bottom: space(3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  @include up(md) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.rank {
+  display: grid; gap: space(3); margin-bottom: space(3);
+  @include up(md) { grid-template-columns: 1fr 1fr; }
+}
+.board {
+  list-style: none; margin: 0; padding: 0;
+  li { display: flex; align-items: center; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+  li:last-child { border-bottom: 0; }
+  .pos { flex: none; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--brand-l); color: var(--brand-d); }
+  .who { flex: 1; min-width: 0; }
+  &.top li:nth-child(1) .pos { background: #f9a825; color: #fff; }
+  &.top li:nth-child(2) .pos { background: #90a4ae; color: #fff; }
+  &.top li:nth-child(3) .pos { background: #a1887f; color: #fff; }
+  &.bottom .pos { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+}
+.pi {
+  display: flex; flex-direction: column; align-items: flex-end; font-weight: 800; font-size: 1.25rem;
+  small { font-size: .72rem; font-weight: 600; color: var(--muted); }
+  &.sm { display: inline-block; font-size: .95rem; }
+  &.good { color: var(--brand); }
+  &.mid { color: var(--warn); }
+  &.low { color: var(--danger); }
+}
+.how { display: block; margin-top: space(3); li { margin: .35rem 0; line-height: 1.5; } }

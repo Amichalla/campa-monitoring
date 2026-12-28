@@ -1,0 +1,25 @@
+@use 'abstracts' as *;
+
+:host { display: block; }
+
+.cols {
+  display: grid;
+  gap: space(4);
+  grid-template-columns: 1fr;
+  @include up(lg) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @include up(xxl) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); }
+}
+.map-foot { @include flex(flex-end, flex-start, space(2)); flex-wrap: wrap; margin-top: space(3); .fy { flex: 1 1 180px; } }
+.scroll { overflow: auto; max-height: 360px; @include scrollbar; }
+.c { text-align: center; }
+.d { display: block; }
+.pk { line-height: 1.9; a { color: var(--link); } }
+.pdf {
+  @include flex(center, center, .25rem);
+  border: 1px solid var(--line); background: var(--card); color: var(--danger); border-radius: $radius-sm;
+  padding: .15rem .45rem; font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; margin-inline: auto;
+  &:hover { background: var(--danger-bg); }
+}
+.acts { @include flex(center, flex-end, .25rem); }
+.icon { @include flex-center; width: 32px; height: 32px; border: 0; border-radius: $radius-sm; background: none; color: var(--brand); cursor: pointer; &:hover { background: var(--brand-l); } }
+.more { text-align: right; padding: space(2) space(4); border-top: 1px solid var(--line); a { @include flex(center, flex-end, .25rem); color: var(--link); font-weight: 600; font-size: .85rem; } }

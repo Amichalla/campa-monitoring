@@ -1,0 +1,7 @@
+.podium { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:.8rem; margin-bottom:1rem }
+.pod { display:flex; flex-direction:column; gap:.2rem; align-items:flex-start; border-top:4px solid #b0bec5 }
+.pod.p0 { border-top-color:#f9a825 } .pod.p1 { border-top-color:#90a4ae } .pod.p2 { border-top-color:#a1887f }
+.medal { display:flex; gap:.3rem; align-items:center; font-weight:700; color:var(--brand-d) }
+.pi { font-size:2rem; font-weight:800; color:var(--brand) } .pi small { font-size:.9rem; color:var(--muted) }
+.grade { background:var(--brand-l); color:var(--brand-d); border-radius:10px; padding:.1rem .6rem; font-size:.78rem; font-weight:600 }
+.how { margin-top:1rem } .how h3 { display:flex; gap:.4rem; align-items:center; margin-top:0 } .how li { margin:.35rem 0; line-height:1.5 }

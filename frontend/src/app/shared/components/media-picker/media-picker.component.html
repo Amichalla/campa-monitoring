@@ -1,0 +1,61 @@
+<div class="media" [class.drop]="dropping()" (dragover)="dragOver($event)" (dragleave)="dropping.set(false)" (drop)="dropped($event)">
+  @for (m of value() || []; track m.fileId; let i = $index) {
+    <figure>
+      @if (isImage(m)) {
+        <a [href]="url(m.fileId)" target="_blank"><img [src]="url(m.fileId)" [alt]="m.caption || m.fileName" loading="lazy" /></a>
+      } @else if (isVideo(m)) {
+        <video [src]="url(m.fileId)" preload="metadata" muted playsinline controls></video>
+      } @else {
+        <a class="doc" [href]="url(m.fileId)" target="_blank"><app-icon [name]="docIcon(m)" [size]="22" /><span>{{ m.fileName }}</span></a>
+      }
+      @if (!readonly()) {
+        @if (captions()) {
+          <input class="cap" [(ngModel)]="m.caption" (ngModelChange)="touch()" placeholder="Caption" />
+          <input class="cap" [(ngModel)]="m.credit" (ngModelChange)="touch()" placeholder="Photo credit" />
+        }
+        <button type="button" class="rm" (click)="remove(i)" aria-label="Remove"><app-icon name="x" /></button>
+      } @else if (m.caption) {
+        <figcaption>{{ m.caption }}</figcaption>
+      }
+      @if (m.latitude) { <small class="geo"><app-icon name="pin" /> {{ m.latitude }}, {{ m.longitude }}</small> }
+    </figure>
+  }
+  @if (!readonly() && (multiple() || !(value() || []).length)) {
+    <div class="add">
+      @if (accept().startsWith('image')) {
+        <button type="button" class="btn sm" (click)="openCamera()" [disabled]="busy()"><app-icon name="camera" /> Camera</button>
+      }
+      @if (!isImageOnlyAccept()) {
+        <button type="button" class="btn sm" (click)="gal.click()" [disabled]="busy()"><app-icon [name]="accept() === 'image/*' ? 'image' : 'upload'" /> {{ accept() === 'image/*' ? 'Gallery' : (label() || 'Upload file') }}</button>
+      }
+      @if (busy()) {
+        <small>Uploading...</small>
+      } @else if (isImageOnlyAccept()) {
+        <small class="hint">Use live camera capture with adequate light and clear framing.</small>
+      } @else {
+        <small class="hint">or drag &amp; drop files here</small>
+      }
+    </div>
+  }
+    @if (pending().length) {
+    <div class="add">
+      <small>{{ pending().length }} photo upload hona baaki</small>
+      <button type="button" class="btn sm" (click)="retry()" [disabled]="busy()">Retry</button>
+    </div>
+  }
+  @if (stream(); as s) {
+    <dialog #dlg class="cam-view" (cancel)="closeCamera()">
+      <div class="cam-frame">
+        <video #live autoplay playsinline muted [srcObject]="s" [style.filter]="filter()"
+          [style.transform]="'scale(' + digitalZoom() + ')'"></video>
+      </div>
+      <div class="cam-actions">
+        <button type="button" class="btn" (click)="closeCamera()" [disabled]="capturing()">Cancel</button>
+        <button type="button" class="btn" (click)="takePhoto(live)" [disabled]="capturing()">
+          {{ capturing() ? 'Location le rahe…' : 'Take photo' }}
+        </button>
+      </div>
+    </dialog>
+  }
+  <input #gal type="file" [accept]="accept()" [multiple]="multiple()" hidden (change)="picked($event)" />
+</div>

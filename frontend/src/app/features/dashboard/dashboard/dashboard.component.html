@@ -1,0 +1,38 @@
+<div class="page-head">
+  <div><h2>Namaste, {{ auth.user()?.fullName }} </h2><p class="muted">{{ auth.user()?.roleLabel }}@if (auth.user()?.stateName) { · {{ auth.user()?.stateName }} }@if (auth.user()?.divisionName) { · {{ auth.user()?.divisionName }} }</p></div>
+  <div class="actions">
+    @if (auth.isTpme() || auth.has('NATIONAL_ADMIN')) { <a class="btn primary" routerLink="/inspections/new"><app-icon name="plus" /> New inspection</a> }
+    @if (auth.has('NATIONAL_ADMIN', 'CEO')) { <a class="btn primary" routerLink="/logframes"><app-icon name="layout-list" /> Log frames</a> }
+    <a class="btn" routerLink="/works"><app-icon name="trees" /> CAMPA APO works</a>
+    <a class="btn" routerLink="/analytics"><app-icon name="chart" /> Activity analytics</a>
+    <a class="btn" routerLink="/tracker"><app-icon name="check-circle" /> Work tracker</a>
+  </div>
+</div>
+
+@if (s(); as s) {
+  <div class="kpis">
+    <div class="kpi"><small>Inspections</small><b>{{ s.inspectionTotal }}</b><span>{{ s.inspections?.APPROVED || 0 }} approved</span></div>
+    <div class="kpi"><small>Pending action</small><b>{{ pending() }}</b><span>assigned / draft / returned</span></div>
+    <div class="kpi"><small>Under review</small><b>{{ (s.inspections?.SUBMITTED || 0) + (s.inspections?.VERIFIED || 0) }}</b><span>submitted / verified</span></div>
+    <div class="kpi"><small>Average score</small><b>{{ s.averageScore != null ? (s.averageScore | number: '1.1-2') : '–' }}<i>/5</i></b><span>M&E framework bands</span></div>
+    @if (s.team) { <div class="kpi"><small>My team</small><b>{{ s.team.teamLeads + s.team.groundWorkers }}</b><span>{{ s.team.teamLeads }} TL · {{ s.team.groundWorkers }} GW</span></div> }
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>Inspection status</h3><app-donut [data]="statusData()" caption="inspections" /></div>
+    <div class="card"><h3>Performance grades</h3><app-bar-chart [data]="gradeData()" /></div>
+    <div class="card"><h3>By activity (count)</h3><app-bar-chart [data]="activityData()" color="#0277bd" /></div>
+    <div class="card"><h3>By state (avg score)</h3><app-bar-chart [data]="stateData()" color="#f9a825" /></div>
+    @if (s.users) { <div class="card"><h3>Users by role</h3><app-bar-chart [data]="userData()" color="#00838f" /></div> }
+  </div>
+
+  <div class="card">
+    <h3>Activity-wise performance</h3>
+    <app-data-table title="Activity-wise performance" [columns]="actCols" [rows]="s.byActivity || []" [pivot]="{ rows: ['name'], values: [{ key: 'count', fn: 'sum' }, { key: 'approved', fn: 'sum' }, { key: 'averageScore', fn: 'average' }] }" />
+  </div>
+}
+
+<div class="card">
+  <h3>Recent inspections</h3>
+  <app-data-table title="Recent inspections" [columns]="insCols" [rows]="recent()" [clickable]="true" (rowClick)="open($event)" />
+</div>

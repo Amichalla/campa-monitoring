@@ -1,0 +1,11 @@
+.list { padding:0 } .it { display:flex; gap:.7rem; align-items:flex-start; padding:.8rem 1rem; border-bottom:1px solid var(--line); cursor:pointer }
+.it:hover { background:rgba(46,125,50,.05) } .it.unread { background:rgba(46,125,50,.08) }
+.dot { width:9px; height:9px; border-radius:50%; margin-top:.4rem; flex:none; background:transparent } .unread .dot { background:var(--brand) }
+.tx { flex:1 } .tx p { margin:.15rem 0; font-size:.9rem }
+.bc { display:grid; gap:.5rem; margin-top:.6rem; max-width:520px }
+
+.meta-top { display: flex; gap: .5rem; align-items: center; margin-bottom: .15rem; font-size: .75rem; }
+.ref { font-family: ui-monospace, monospace; color: var(--muted); }
+.state { padding: 0 .45rem; border-radius: 999px; background: var(--line); color: var(--muted); }
+.state.on { background: var(--brand); color: #fff; }
+.go { display: inline-flex; align-items: center; gap: .2rem; margin-left: .5rem; color: var(--brand); font-weight: 600; }

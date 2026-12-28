@@ -1,0 +1,26 @@
+.grid2 { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:1rem; margin-bottom:1rem } .grid2 .card { margin:0 }
+.score-card .big { display:flex; gap:.8rem; align-items:center; margin-bottom:.6rem } .big b { display:block; font-size:1.2rem } .big small { color:var(--muted) }
+.ai { background: linear-gradient(135deg, #f3e5f5, #e8f5e9) } .ai h3 { margin-top:0; font-size:1rem } .pre { white-space:pre-wrap; font-size:.9rem }
+.savebar { position:sticky; bottom:0; background:var(--card); padding:.6rem; display:flex; gap:.5rem; align-items:center; border-top:1px solid var(--line); z-index:6;
+  margin: 0 -.75rem; padding-bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)) }
+.work-card { margin-bottom:1rem; border-left:4px solid var(--brand) }
+.wc-head { display:flex; justify-content:space-between; gap:.8rem; flex-wrap:wrap } .wc-head h3 { margin:.1rem 0; color:var(--brand-d) }
+.wc-tags { display:flex; gap:.35rem; flex-wrap:wrap; align-items:flex-start }
+.tag { font-size:.72rem; border-radius:8px; padding:.15rem .5rem; background:#eceff1; display:inline-flex; gap:.25rem; align-items:center }
+.tag.rnd { background:#fff8e1; color:#8d6e00 } .tag.lf { background:#f3e5f5; color:#6a1b9a }
+.wc-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:.6rem; margin:.8rem 0 }
+.wc-kpis > div { background:var(--brand-l); border-radius:10px; padding:.5rem .7rem; display:flex; flex-direction:column }
+.wc-kpis small { color:var(--muted); font-size:.72rem } .wc-kpis i { font-style:normal; font-weight:400; font-size:.75rem }
+.comp .na { opacity:.5 } .bar { width:70px; height:6px; background:var(--line); border-radius:3px; overflow:hidden } .bar span { display:block; height:100%; background:var(--brand) }
+.flags { margin-top:.5rem; font-size:.82rem; color:#b71c1c } .flags div { display:flex; gap:.3rem; align-items:center }
+.review textarea { width:100% } .row-actions { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.5rem }
+.tag.act { background: var(--brand); color: #fff; display:inline-flex; align-items:center; gap:.25rem }
+.kml-card { margin-bottom:1rem; border-left:4px solid #f9a825 }
+.kml-top { display:flex; justify-content:space-between; gap:.6rem; flex-wrap:wrap; align-items:center; margin-bottom:.6rem } .kml-top h3 { margin:0; font-size:1rem; display:flex; gap:.35rem; align-items:center }
+.kml-res { font-size:.8rem; border-radius:8px; padding:.25rem .6rem; display:inline-flex; gap:.3rem; align-items:center }
+.kml-res.ok { background:#e8f5e9; color:#1b5e20 } .kml-res.bad { background:#ffebee; color:#b71c1c } .kml-res.todo { background:#fff8e1; color:#8d6e00 }
+.kml-chips { display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:.6rem }
+.kml-chips button { border:1px solid var(--line); background:var(--card); border-radius:16px; padding:.25rem .65rem; font-size:.78rem; cursor:pointer; display:inline-flex; gap:.25rem; align-items:center; color:inherit }
+.kml-chips button.on { background:var(--brand); color:#fff; border-color:var(--brand) }
+.print-only { display:none } @media print { .print-only { display:block } }
+.spin { animation:spin 1s linear infinite } @keyframes spin { to { transform:rotate(360deg) } }

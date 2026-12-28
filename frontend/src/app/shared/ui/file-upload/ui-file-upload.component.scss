@@ -1,0 +1,22 @@
+@use 'abstracts' as *;
+@use '../base/field';
+
+.ui-label { display: block; margin-bottom: .3rem; }
+
+.drop {
+  @include flex(center, center, .3rem, column);
+  text-align: center;
+  padding: 1.1rem 1rem;
+  border: 2px dashed var(--line-strong);
+  border-radius: $radius;
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color $transition, background $transition;
+  input { @include visually-hidden; }
+  .ic { color: var(--brand); }
+  .t { font-size: .9rem; u { color: var(--link); } }
+  small { color: var(--muted); font-size: .76rem; }
+  &:hover, &.over { border-color: var(--brand); background: var(--brand-l); }
+  &:focus-within { @include focus-ring; }
+  &.disabled { opacity: .55; cursor: not-allowed; }
+}

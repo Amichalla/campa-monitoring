@@ -1,0 +1,10 @@
+.gf { background:#13301a; color:#cfe0d1; margin-top:2rem; padding-bottom: env(safe-area-inset-bottom,0px) }
+.gf-wrap { max-width:1280px; margin:0 auto; padding:2rem 1rem 1.2rem; display:grid; grid-template-columns:2fr 1fr 1fr; gap:1.5rem }
+.gf-logos { display:flex; gap:.8rem; align-items:center; margin-bottom:.6rem } .gf-logos img { height:56px; background:#fff; border-radius:8px; padding:4px }
+.gf p { font-size:.85rem; margin:0; line-height:1.6 }
+.gf h4 { color:#fff; margin:0 0 .6rem; font-size:.95rem; border-bottom:2px solid #f9a825; display:inline-block; padding-bottom:.2rem }
+.gf-col { display:flex; flex-direction:column; gap:.35rem }
+.gf-col a { color:#cfe0d1; text-decoration:none; font-size:.86rem; display:inline-flex; align-items:center; gap:.35rem } .gf-col a:hover { color:#fff }
+.gf-bottom { background:#0c2111; font-size:.75rem }
+.gf-wrap2 { max-width:1280px; margin:0 auto; padding:.7rem 1rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap }
+@media (max-width: 760px) { .gf-wrap { grid-template-columns:1fr 1fr } .gf-brand { grid-column:1/-1 } }

@@ -1,0 +1,51 @@
+<app-ui-page-banner heading="Log Frame Designer" subtitle="Design activity log frames by drag and drop - they compile into the mobile inspection form" icon="layout-list">
+  <button class="btn sm outline" [disabled]="busy()" (click)="seed()"><app-icon name="leaf" [size]="16" /> Load standard log frames</button>
+  <a class="btn sm outline" routerLink="/activity-master"><app-icon name="network" [size]="16" /> Activity &harr; form mapping</a>
+  <a class="btn sm primary" routerLink="/logframes/new"><app-icon name="plus" [size]="16" /> New log frame</a>
+</app-ui-page-banner>
+
+@if (error()) {
+  <div class="alert err">{{ error() }} <button class="link" (click)="load()">Retry</button></div>
+}
+
+<app-ui-panel [flush]="true">
+  <div class="filters">
+    <app-ui-input icon="search" placeholder="Search code or name" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+    <app-ui-select [options]="categories()" placeholder="All categories" [ngModel]="category()" (ngModelChange)="category.set($event)" />
+    <button class="btn sm" (click)="export()"><app-icon name="excel" [size]="16" /> Excel</button>
+  </div>
+
+  @if (rows() === null) {
+    <div class="page-loading"></div>
+  } @else {
+    <div class="cards">
+      @for (l of filtered(); track l.id) {
+        <article class="lf">
+          <header>
+            <span class="code">{{ l.code }}</span>
+            <app-ui-status-pill [status]="l.status" />
+            @if (l.dirty && l.publishedVersion) { <span class="badge warn" title="Saved changes not yet published">Unpublished changes</span> }
+          </header>
+          <a class="name" [routerLink]="['/logframes', l.id]">{{ l.name }}</a>
+          @if (l.category) { <small class="muted">{{ l.category }}</small> }
+          <ul class="counts">
+            <li><b>{{ l.sectionCount }}</b> sections</li>
+            <li><b>{{ l.indicatorCount }}</b> indicators</li>
+            <li><b>{{ l.fieldCount }}</b> fields</li>
+            <li [class.none]="!l.linkedActivityCount" title="CAMPA activities that open this form"><b>{{ l.linkedActivityCount || 0 }}</b> activities</li>
+          </ul>
+          <footer>
+            <small class="muted">v{{ l.version }}@if (l.publishedVersion) { &middot; published v{{ l.publishedVersion }} } &middot; {{ l.updatedAt | date: 'dd MMM y' }}</small>
+            <span class="acts">
+              <a class="btn sm primary" [routerLink]="['/logframes', l.id]"><app-icon name="edit" [size]="14" /> Design</a>
+              <button class="btn sm" [disabled]="busy()" (click)="duplicate(l)" aria-label="Duplicate" title="Duplicate"><app-icon name="copy" [size]="14" /></button>
+              <button class="btn sm danger" [disabled]="busy()" (click)="remove(l)" aria-label="Delete" title="Delete"><app-icon name="trash" [size]="14" /></button>
+            </span>
+          </footer>
+        </article>
+      } @empty {
+        <app-ui-empty-state class="full" icon="layout-list" heading="No log frames yet" message="Create one, or load the standard log frames from the CAMPA M&E framework." />
+      }
+    </div>
+  }
+</app-ui-panel>

@@ -1,0 +1,28 @@
+@if (svc.current(); as d) {
+  <div class="dlg-backdrop" (click)="dismiss(d)">
+    <div class="dlg" [class]="'dlg ' + (d.kind || (d.mode === 'alert' ? 'info' : 'warn'))" role="alertdialog" aria-modal="true"
+         [attr.aria-labelledby]="'dlg-t-' + d.id" [attr.aria-describedby]="'dlg-m-' + d.id" (click)="$event.stopPropagation()">
+      <div class="dlg-ic"><app-icon [name]="icon(d)" [size]="26" /></div>
+      <h2 [id]="'dlg-t-' + d.id">{{ d.title || defaultTitle(d) }}</h2>
+      @if (d.message) { <p class="dlg-msg" [id]="'dlg-m-' + d.id">{{ d.message }}</p> }
+      @if (d.items?.length) { <ul class="dlg-list">@for (x of d.items; track $index) { <li>{{ x }}</li> }</ul> }
+      @if (d.mode === 'prompt') {
+        <label class="dlg-field">
+          @if (d.input?.label) { <span>{{ d.input?.label }}</span> }
+          @if (d.input?.multiline) {
+            <textarea #field rows="4" [value]="value()" [placeholder]="d.input?.placeholder || ''" (input)="onInput($event)"></textarea>
+          } @else {
+            <input #field [type]="d.input?.type || 'text'" [value]="value()" [placeholder]="d.input?.placeholder || ''"
+                   (input)="onInput($event)" (keydown.enter)="ok(d)" autocomplete="off" />
+          }
+        </label>
+        @if (error()) { <div class="dlg-err" role="alert">{{ error() }}</div> }
+      }
+      <div class="dlg-actions">
+        @if (d.mode !== 'alert') { <button type="button" class="btn" (click)="dismiss(d)">{{ d.cancelText || t('common.cancel', 'Cancel') }}</button> }
+        <button #okBtn type="button" class="btn" [class.primary]="d.kind !== 'danger'" [class.danger-solid]="d.kind === 'danger'" (click)="ok(d)">
+          {{ d.okText || t('common.ok', 'OK') }}</button>
+      </div>
+    </div>
+  </div>
+}

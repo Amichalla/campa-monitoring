@@ -1,0 +1,239 @@
+@let d = detail();
+<div class="kv">
+  <div class="kv-head">
+    <div class="kv-title">
+      <app-icon name="map-pinned" [size]="18" />
+      <div><b>{{ d.name || d.uuid }}</b>
+        <small class="muted">@if (d.title) { <span>{{ d.title }} · </span> }Version {{ d.version || '1.0' }} · PARIVESH DMS</small></div>
+    </div>
+    <div class="kv-stats">
+      @if (d.status === 'OK') {
+        <span><small>KML area</small><b>{{ d.areaHa | number: '1.2-2' }} ha</b></span>
+        @if (approvedHa(); as ha) { <span [class.warn]="(areaGap() ?? 0) > 10 || (areaGap() ?? 0) < -10"><small>APO target</small><b>{{ ha }} ha</b>@if (areaGap() != null) {<i>{{ areaGap()! > 0 ? '+' : '' }}{{ areaGap() }}%</i>}</span> }
+        <span><small>Perimeter</small><b>{{ (d.perimeterM ?? 0) / 1000 | number: '1.2-2' }} km</b></span>
+        <span><small>Placemarks / vertices</small><b>{{ d.placemarks }} / {{ d.vertices }}</b></span>
+      } @else {
+        <span class="warn"><small>Status</small><b>{{ d.status === 'EMPTY' ? 'No boundary in file' : 'Could not read' }}</b></span>
+      }
+      <button type="button" class="btn sm" (click)="download()" title="Download the original KML (Google Earth / QGIS)"><app-icon name="download" [size]="14" /> KML</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" [class.on]="tab() === 'map'" [attr.aria-selected]="tab() === 'map'" (click)="tab.set('map')"><app-icon name="map" [size]="14" /> Map</button>
+    <button role="tab" [class.on]="tab() === 'details'" [attr.aria-selected]="tab() === 'details'" (click)="tab.set('details')"><app-icon name="info" [size]="14" /> Details</button>
+    <button role="tab" [class.on]="tab() === 'overlaps'" [attr.aria-selected]="tab() === 'overlaps'" (click)="tab.set('overlaps')"><app-icon name="layers" [size]="14" /> Overlaps
+      @if (overlapCount()) { <span class="cnt red">{{ overlapCount() }}</span> } @if (sameCount()) { <span class="cnt">{{ sameCount() }} same</span> }
+      @if (overlaps()?.division?.running) { <app-icon name="refresh" class="spin" [size]="12" /> }</button>
+    <button role="tab" [class.on]="tab() === 'land'" [attr.aria-selected]="tab() === 'land'" (click)="tab.set('land')"><app-icon name="trees" [size]="14" /> Land use
+      @if (land(); as l) { @if (landConcerns()) { <span class="cnt red">{{ landConcerns() }}</span> } @if (l.footprintPct >= 0.05) { <span class="cnt">{{ l.footprintPct | number: '1.0-1' }}%</span> } }
+      @if (landLoading()) { <app-icon name="refresh" class="spin" [size]="12" /> }</button>
+    <button role="tab" [class.on]="tab() === 'site'" [attr.aria-selected]="tab() === 'site'" (click)="tab.set('site')"><app-icon name="target" [size]="14" /> Site check
+      @if (shown(); as c) { <span class="cnt" [class.red]="!c.inside" [class.green]="c.inside">{{ c.inside ? 'Inside' : 'Outside' }}</span> }</button>
+  </div>
+
+  <!-- Map stays mounted so Leaflet keeps its state between tabs -->
+  <div class="map-wrap" [class.hide]="tab() !== 'map'">
+    <div #map class="map" role="region" aria-label="KML boundary map"></div>
+    <div class="map-tools">
+      <button type="button" [class.on]="satellite()" (click)="setBase(true)">Satellite</button>
+      <button type="button" [class.on]="!satellite()" (click)="setBase(false)">Map</button>
+      @if (land()?.features?.length) { <button type="button" [class.on]="showLand()" (click)="showLand.set(!showLand())" title="Railway, roads, schools, settlements… from OpenStreetMap">Land features</button> }
+    </div>
+    <div class="legend">
+      <span><i class="lg kml"></i> This KML</span>
+      @if (overlapCount()) { <span><i class="lg other"></i> Other work boundary</span><span><i class="lg inter"></i> Common area</span> }
+      @if (shown()) { <span><i class="lg gps"></i> Inspector GPS</span> }
+      @if (showLand()) { @for (c of landLegend(); track c.category) { <span><i class="lg" [style.background]="c.color"></i> {{ c.category }}</span> } }
+    </div>
+    @if (landFocus(); as f) { <div class="sel-note">{{ f.category }}@if (f.name) { · {{ f.name }} } · {{ f.inside ? 'inside' : f.distanceM + ' m outside' }}@if (f.pct) { · <b>{{ f.pct }}%</b> of KML } <button class="link" (click)="landFocus.set(null)">clear</button></div> }
+    @if (selected(); as o) { <div class="sel-note">{{ o.name }} · {{ label(o.kind) }} · <b>{{ o.overlapHa | number: '1.2-2' }} ha</b> common <button class="link" (click)="selected.set(null)">clear</button></div> }
+  </div>
+
+  @if (tab() === 'details') {
+    <div class="pane">
+      <table class="table compact kvt">
+        <tbody>
+          <tr><th>File name</th><td>{{ d.name }}</td><th>Document</th><td>{{ d.title || '-' }}</td></tr>
+          <tr><th>Document ID</th><td><code>{{ d.uuid }}</code></td><th>Version</th><td>{{ d.version || '1.0' }}</td></tr>
+          <tr><th>Area (computed)</th><td>{{ d.areaHa | number: '1.4-4' }} ha</td><th>Perimeter</th><td>{{ d.perimeterM | number: '1.0-0' }} m</td></tr>
+          <tr><th>Centre (lat, long)</th><td>@if (d.centroidLat != null) { <a [href]="mapsLink(d.centroidLat, d.centroidLng)" target="_blank" rel="noopener">{{ d.centroidLat | number: '1.6-6' }}, {{ d.centroidLng | number: '1.6-6' }}</a> } @else { - }</td>
+            <th>Extent</th><td>@if (d.bbox; as b) { {{ b[0] | number: '1.5-5' }}, {{ b[1] | number: '1.5-5' }} → {{ b[2] | number: '1.5-5' }}, {{ b[3] | number: '1.5-5' }} } @else { - }</td></tr>
+          @if (d.error) { <tr><th>Problem</th><td colspan="3" class="err">{{ d.error }}</td></tr> }
+        </tbody>
+      </table>
+
+      <h4>APO works using this KML ({{ d.works.length }})</h4>
+      <div class="scroll">
+        <table class="table compact">
+          <thead><tr><th>Work</th><th>FY</th><th>Division</th><th>Head / type</th><th>Activity</th><th class="num">Target</th>
+            @if (withMoney()) { <th class="num">Carried out</th><th class="num">Approved (₹)</th><th class="num">Utilised (₹)</th> }</tr></thead>
+          <tbody>
+            @for (w of d.works; track w.workId + '-' + w.activityId) {
+              <tr><td><b>{{ w.workCode }}</b></td><td>{{ w.finYear }}</td><td>{{ w.divisionName }}<small class="muted block">{{ w.stateName }}</small></td>
+                <td>{{ w.majorheadName }}<small class="muted block">{{ w.workTypeName }}</small></td>
+                <td>{{ w.activityName || '-' }}@if (w.activityDescription) {<small class="muted block">{{ w.activityDescription }}</small>}</td>
+                <td class="num">{{ w.approvedPhysical ?? '-' }} <small>{{ w.unit }}</small></td>
+                @if (withMoney()) { <td class="num">{{ w.carriedOut ?? '-' }}</td><td class="num">{{ w.fundNational != null ? (w.fundNational | number: '1.0-0') : '-' }}</td><td class="num">{{ w.utilisedFund != null ? (w.utilisedFund | number: '1.0-0') : '-' }}</td> }</tr>
+            } @empty { <tr><td colspan="9" class="muted">Not linked to a synced APO work.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+
+      <h4>Placemarks ({{ d.features.length }})</h4>
+      <div class="scroll">
+        <table class="table compact">
+          <thead><tr><th>#</th><th>Name</th><th>Type</th><th class="num">Area (ha)</th><th class="num">Perimeter (m)</th><th class="num">Vertices</th>
+            @for (k of props(); track k) { <th>{{ k }}</th> }<th>Description</th></tr></thead>
+          <tbody>
+            @for (f of d.features; track $index) {
+              <tr><td>{{ $index + 1 }}</td><td>{{ f.name || '-' }}</td><td>{{ f.geoms[0]?.type || '-' }}{{ f.geoms.length > 1 ? ' ×' + f.geoms.length : '' }}</td>
+                <td class="num">{{ f.areaHa | number: '1.2-4' }}</td><td class="num">{{ f.perimeterM | number: '1.0-0' }}</td><td class="num">{{ f.vertices }}</td>
+                @for (k of props(); track k) { <td>{{ f.props[k] ?? '' }}</td> }<td class="desc">{{ f.description || '' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @for (f of d.features; track $index) {
+        @for (g of f.geoms; track $index) {
+          <details class="verts"><summary>Coordinates · {{ f.name || 'Placemark ' + ($index + 1) }} ({{ g.type }}, {{ vertexList(g.rings).length }} points)</summary>
+            <div class="scroll short"><table class="table compact"><thead><tr><th>#</th><th>Latitude</th><th>Longitude</th></tr></thead>
+              <tbody>@for (p of vertexList(g.rings); track $index) { <tr><td>{{ $index + 1 }}</td><td>{{ p[0] | number: '1.6-6' }}</td><td>{{ p[1] | number: '1.6-6' }}</td></tr> }</tbody></table></div>
+          </details>
+        }
+      }
+    </div>
+  }
+
+  @if (tab() === 'overlaps') {
+    <div class="pane">
+      @if (overlaps(); as ov) {
+        <p class="muted small">
+          @if (ov.division; as p) {
+            @if (p.running) { <app-icon name="refresh" class="spin" [size]="12" /> Checking against {{ p.done }} of {{ p.total }} KMLs of {{ p.divisionName || d.works[0]?.divisionName || 'this division' }}… }
+            @else { Compared with all {{ p.done }} KML boundaries of {{ p.divisionName || d.works[0]?.divisionName || 'this division' }} (and every other indexed division) - {{ ov.items.length }} touch this area@if (p.failed) {; {{ p.failed }} file(s) could not be downloaded from PARIVESH}. }
+          } @else { {{ ov.items.length }} of the indexed KML boundaries touch this area. }
+          <button type="button" class="link" (click)="refreshOverlaps()">Re-check</button>
+        </p>
+        <div class="scroll">
+          <table class="table compact">
+            <thead><tr><th>Other KML</th><th>Result</th><th class="num">Common area (ha)</th><th class="num">% of this KML</th><th class="num">% of other</th><th>Works / activities</th><th></th></tr></thead>
+            <tbody>
+              @for (o of ov.items; track o.uuid) {
+                <tr [class.same]="o.kind === 'SAME_BOUNDARY'" [class.hl]="selected() === o">
+                  <td><b>{{ o.name }}</b>@if (o.otherAreaHa) {<small class="muted block">{{ o.otherAreaHa | number: '1.2-2' }} ha</small>}</td>
+                  <td><span class="kind k-{{ o.kind.toLowerCase() }}">{{ label(o.kind) }}</span></td>
+                  <td class="num"><b>{{ o.overlapHa | number: '1.2-2' }}</b></td>
+                  <td class="num">{{ o.pctOfThis | number: '1.0-1' }}%</td>
+                  <td class="num">{{ o.pctOfOther | number: '1.0-1' }}%</td>
+                  <td>@for (w of o.works; track w.workId + '-' + w.activityId) {
+                      <div class="wref"><b>{{ w.workCode }}</b> · FY {{ w.finYear }} · {{ w.activityName || w.majorheadName }}
+                        <small class="muted">{{ w.divisionName }}@if (w.approvedPhysical != null) { · {{ w.approvedPhysical }} {{ w.unit }}}@if (withMoney() && w.fundNational != null) { · ₹{{ w.fundNational | number: '1.0-0' }} approved}</small></div>
+                    } @empty { <span class="muted">-</span> }</td>
+                  <td class="acts">
+                    @if (o.kind !== 'SAME_BOUNDARY') { <button type="button" class="btn sm ghost" (click)="focus(o)"><app-icon name="map" [size]="13" /> Show</button> }
+                    <a class="btn sm ghost" [routerLink]="['/kml', o.uuid]" [queryParams]="{ workId: o.works[0]?.workId }"><app-icon name="eye" [size]="13" /> Open</a>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="muted">{{ ov.division?.running ? 'No overlap found so far…' : 'No other APO work boundary overlaps this KML.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (sameCount()) { <p class="muted small"><b>Same boundary</b> = the same land is used by another APO work / year (e.g. plantation followed by maintenance). Partial overlaps may mean the same area is claimed twice.</p> }
+      } @else { <p class="muted">Overlap check not available offline.</p> }
+    </div>
+  }
+
+  @if (tab() === 'land') {
+    <div class="pane land">
+      @if (land(); as l) {
+        <div class="land-cards">
+          <div class="lc" [class.bad]="l.footprintPct >= 5" [class.warnc]="l.footprintPct > 0 && l.footprintPct < 5">
+            <small>Non-forest use inside KML</small><b>{{ l.footprintPct | number: '1.0-2' }}%</b><i>{{ l.footprintHa | number: '1.0-2' }} ha of {{ l.kmlAreaHa | number: '1.0-2' }} ha</i></div>
+          <div class="lc"><small>Features inside</small><b>{{ l.insideCount }}</b><i>{{ landConcerns() }} need attention</i></div>
+          <div class="lc"><small>Nearby (≤ 250 m)</small><b>{{ l.nearbyCount }}</b><i>outside the boundary</i></div>
+        </div>
+        @if (landConcerns()) {
+          <p class="land-alert"><app-icon name="warning" [size]="15" />
+            Inside this KML: @for (c of landConcernCats(); track c.category) { <b>{{ c.category }}</b> ({{ c.inside }}@if (c.lengthM) {, {{ c.lengthM | number: '1.0-0' }} m}@if (c.pct) {, {{ c.pct }}%}){{ $last ? '' : ' · ' }} }
+                        — verify on the ground whether this land is actually available for the plantation.</p>
+        } @else if (l.insideCount === 0) {
+          <p class="land-ok"><app-icon name="check-circle" [size]="15" /> No railway, road, school, settlement or other mapped feature inside this boundary.</p>
+        }
+
+        <h4>Summary by type</h4>
+        <div class="scroll">
+          <table class="table compact">
+            <thead><tr><th>Feature</th><th>Group</th><th class="num">Inside</th><th class="num">Nearby</th><th class="num">Length inside (m)</th><th class="num">Area inside (ha)</th><th class="num">% of KML</th></tr></thead>
+            <tbody>
+              @for (c of l.categories; track c.category) {
+                <tr [class.concern]="c.concern && c.inside"><td><i class="dot" [style.background]="c.color"></i> <b>{{ c.category }}</b></td><td>{{ c.group }}</td>
+                  <td class="num">{{ c.inside }}</td><td class="num">{{ c.nearby }}</td><td class="num">{{ c.lengthM ? (c.lengthM | number: '1.0-0') : '-' }}</td>
+                  <td class="num">{{ c.areaHa ? (c.areaHa | number: '1.2-4') : '-' }}</td><td class="num"><b>{{ c.pct ? (c.pct | number: '1.0-2') + '%' : '-' }}</b></td></tr>
+              } @empty { <tr><td colspan="7" class="muted">Nothing mapped in OpenStreetMap inside or within 250 m of this boundary.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+
+        <h4>Features
+          <span class="seg"><button type="button" [class.on]="landFilter() === 'inside'" (click)="landFilter.set('inside')">Inside ({{ l.insideCount }})</button><button type="button" [class.on]="landFilter() === 'all'" (click)="landFilter.set('all')">All ({{ l.features.length }})</button></span></h4>
+        <div class="scroll">
+          <table class="table compact">
+            <thead><tr><th>Type</th><th>Name / details</th><th>Where</th><th class="num">Length inside (m)</th><th class="num">Width used (m)</th><th class="num">Area (ha)</th><th class="num">% of KML</th><th></th></tr></thead>
+            <tbody>
+              @for (f of landRows(); track f.id) {
+                <tr [class.hl]="landFocus() === f" [class.concern]="f.concern && f.inside">
+                  <td><i class="dot" [style.background]="f.color"></i> {{ f.category }}</td>
+                  <td>{{ f.name || '-' }}@if (f.detail) { <small class="muted block">{{ f.detail }}</small> }</td>
+                  <td>@if (f.inside) { <span class="kind k-partial">Inside</span> } @else { <span class="muted">{{ f.distanceM }} m outside</span> }</td>
+                  <td class="num">{{ f.lengthM ? (f.lengthM | number: '1.0-0') : '-' }}</td>
+                  <td class="num">{{ f.widthM ?? '-' }}</td>
+                  <td class="num">{{ f.areaHa ? (f.areaHa | number: '1.2-4') : '-' }}</td>
+                  <td class="num"><b>{{ f.pct ? (f.pct | number: '1.0-2') + '%' : '-' }}</b></td>
+                  <td class="acts"><button type="button" class="btn sm ghost" (click)="focusLand(f)"><app-icon name="map" [size]="13" /> Show</button></td>
+                </tr>
+              } @empty { <tr><td colspan="8" class="muted">No mapped feature inside this boundary.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        @for (n of l.notes; track $index) { <p class="muted small">{{ n }}</p> }
+        <p class="muted small">Checked {{ l.fetchedAt | date: 'dd MMM yyyy, HH:mm' }}
+          <button type="button" class="link" (click)="loadLand(true)" [disabled]="landLoading()">{{ landLoading() ? 'Re-checking…' : 'Re-check with latest map data' }}</button></p>
+      } @else if (landLoading()) {
+        <p class="muted"><app-icon name="refresh" class="spin" [size]="14" /> Looking up railway lines, roads, schools, settlements, water bodies… around this boundary on OpenStreetMap (can take up to a minute the first time).</p>
+      } @else if (landError()) {
+        <div class="alert err">{{ landError() }}</div>
+        <button type="button" class="btn sm" (click)="loadLand(true)"><app-icon name="refresh" [size]="14" /> Try again</button>
+      } @else {
+        <p class="muted">Land-use check needs internet.</p>
+        <button type="button" class="btn sm" (click)="loadLand()" [disabled]="d.status !== 'OK'"><app-icon name="trees" [size]="14" /> Check land use</button>
+      }
+    </div>
+  }
+
+  @if (tab() === 'site') {
+    <div class="pane site">
+      @if (shown(); as c) {
+        <div class="verdict" [class.ok]="c.inside" [class.bad]="!c.inside">
+          <app-icon [name]="c.inside ? 'check-circle' : 'warning'" [size]="22" />
+          <div>
+            <b>{{ c.inside ? 'Inspector was inside the APO KML boundary' : 'Inspector was ' + c.distanceM + ' m outside the APO KML boundary' }}</b>
+            <small>{{ c.at | date: 'dd MMM yyyy, HH:mm' }} · {{ c.lat }}, {{ c.lng }}@if (c.accuracy) { · GPS accuracy ±{{ c.accuracy }} m} · {{ c.online ? 'checked online' : 'checked offline on device' }}
+              @if (live() && !canCheck()) { · not saved }</small>
+            @if (!c.inside && c.accuracy && c.accuracy >= c.distanceM) { <small class="warnt">GPS accuracy is larger than the distance - re-check in the open.</small> }
+          </div>
+          @if (mapsLink(c.lat, c.lng); as u) { <a class="btn sm ghost" [href]="u" target="_blank" rel="noopener"><app-icon name="external" [size]="13" /> Google Maps</a> }
+        </div>
+      } @else {
+        <p class="muted">No on-site location check recorded yet.</p>
+      }
+      <button type="button" class="btn primary" (click)="locateMe()" [disabled]="locating() || d.status !== 'OK'">
+        <app-icon [name]="locating() ? 'refresh' : 'target'" [class.spin]="locating()" [size]="15" />
+        {{ canCheck() ? 'Check my location against this boundary' : 'Check my current location' }}</button>
+      <p class="muted small">The boundary is stored on this device, so the check works without internet at the site{{ canCheck() ? ' and is saved with the inspection' : '' }}.</p>
+    </div>
+  }
+</div>

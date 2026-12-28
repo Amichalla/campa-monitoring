@@ -1,0 +1,13 @@
+<div class="map" role="list" aria-label="State-wise monitoring coverage">
+  @for (t of tiles(); track t.key) {
+    <button type="button" role="listitem" class="tile" [attr.data-band]="t.band" [class.sel]="isSelected(t)"
+            [style.grid-column]="t.col + 1" [style.grid-row]="t.row + 1" [title]="tip(t)" [attr.aria-label]="tip(t)" (click)="click(t)">
+      {{ t.abbr }}
+    </button>
+  }
+</div>
+<ul class="legend">
+  @for (l of legend; track l.band) {
+    <li><i [attr.data-band]="l.band"></i>{{ l.label }}</li>
+  }
+</ul>

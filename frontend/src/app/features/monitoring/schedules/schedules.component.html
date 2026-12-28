@@ -1,0 +1,91 @@
+<app-ui-page-banner heading="Random Selection Schedule" subtitle="State/UT-wise selection dates. Works/sites are drawn automatically on the scheduled date." icon="calendar-clock">
+  <button class="btn sm primary" (click)="create()"><app-icon name="plus" [size]="16" /> New schedule</button>
+</app-ui-page-banner>
+
+@if (error()) {
+  <div class="alert err">{{ error() }} <button class="link" (click)="load()">Retry</button></div>
+}
+
+<app-ui-panel [flush]="true">
+  <div class="scroll">
+    <table class="table">
+      <thead>
+        <tr><th>State/UT</th><th>Package</th><th>Financial Year</th><th>Selection date</th><th>TPM&amp;E Entity</th><th>Source</th><th>Log frames</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        @if (rows() === null) {
+          <tr><td colspan="9"><div class="page-loading"></div></td></tr>
+        }
+        @for (s of rows() ?? []; track s.id) {
+          <tr>
+            <td><b>{{ s.stateName }}</b></td>
+            <td>Package {{ s.packageNo }}</td>
+            <td>{{ s.cycle }}</td>
+            <td>
+              {{ s.selectionDate | date: 'dd MMM y' }}
+              @if (s.revisionCount) {
+                <button class="link d" (click)="toggle(s.id)"><app-icon name="history" [size]="13" /> {{ s.revisionCount }} revision(s)</button>
+              }
+            </td>
+            <td>{{ s.entityName || '-' }}</td>
+            <td>{{ s.apoPackageName ? s.apoPackageName : s.samplePercent + '% random (legacy)' }}</td>
+            <td>{{ s.logframeCodes.length ? s.logframeCodes.join(', ') : 'All' }}</td>
+            <td>
+              <app-ui-status-pill [status]="s.status" />
+              @if (s.lastMessage) { <small class="muted d">{{ s.lastMessage }}</small> }
+            </td>
+            <td class="act">
+              @if (s.status === 'EXECUTED' && s.packageId) {
+                <a class="btn sm" [routerLink]="['/packages', s.packageId]">Package</a>
+              } @else {
+                <button class="btn sm" [disabled]="busy()" (click)="edit(s)"><app-icon name="edit" [size]="14" /> Edit</button>
+                <button class="btn sm primary" [disabled]="busy()" (click)="runNow(s)"><app-icon name="shuffle" [size]="14" /> Run now</button>
+                <button class="btn sm danger" [disabled]="busy()" (click)="remove(s)" aria-label="Delete"><app-icon name="trash" [size]="14" /></button>
+              }
+            </td>
+          </tr>
+          @if (expanded() === s.id) {
+            <tr class="rev">
+              <td colspan="9">
+                <b>Date revision history</b> <small class="muted">(originally {{ s.originalDate | date: 'dd MMM y' }})</small>
+                <ol>
+                  @for (r of s.revisions; track r.id) {
+                    <li>{{ r.previousDate | date: 'dd MMM y' }} &rarr; <b>{{ r.revisedDate | date: 'dd MMM y' }}</b> - "{{ r.reason }}"
+                      <small class="muted">by {{ r.changedByName }}, {{ r.changedAt | date: 'dd MMM y, HH:mm' }}</small></li>
+                  }
+                </ol>
+              </td>
+            </tr>
+          }
+        } @empty {
+          @if (rows() !== null) {
+            <tr><td colspan="9"><app-ui-empty-state icon="calendar-clock" heading="No schedules yet" message="Create a schedule for each State/UT package." /></td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</app-ui-panel>
+
+<app-ui-modal [open]="editing()" [heading]="form.id ? 'Edit selection schedule' : 'New selection schedule'" icon="calendar-clock" size="lg" (closed)="editing.set(false)">
+  <div class="grid">
+    <app-ui-select label="State/UT" [required]="true" [options]="stateOptions()" placeholder="Select State/UT" [ngModel]="form.stateId" (ngModelChange)="onState($event)" [readonly]="!!form.id" />
+    <app-ui-select label="Financial Year" [required]="true" [options]="cycleOptions()" [placeholder]="form.stateId ? 'Select year' : 'Select State/UT first'" [ngModel]="form.cycle" (ngModelChange)="onCycle($event)" />
+    <app-ui-select class="full" label="Package" [required]="true" [options]="packageOptions()" [placeholder]="apoPackages() === null ? 'Loading packages...' : 'Select generated package'" [(ngModel)]="form.apoPackageId"
+      hint="Works and activities come from APO Package Generation (50% of each activity type)" />
+    @if (form.stateId && apoPackages()?.length === 0) {
+      <p class="full muted small">No generated package for this State/UT yet. <a routerLink="/apo/packages">Generate Package 1 / Package 2</a> first.</p>
+    }
+    <app-ui-input label="Selection date" type="date" [required]="true" [(ngModel)]="form.selectionDate" />
+    <app-ui-select label="TPM&E Entity" [options]="entityOptions()" placeholder="Assign later" [clearable]="true" [(ngModel)]="form.entityUserId" />
+    <app-ui-multiselect class="full" label="Log frames" hint="Leave empty to include all activities" [options]="logframeOptions()" [(ngModel)]="form.logframeCodes" />
+    @if (dateChanged()) {
+      <app-ui-textarea class="full" label="Reason for revising the date" [required]="true" [rows]="2" [(ngModel)]="form.reason" hint="Recorded in the revision history" />
+    }
+  </div>
+  @if (formError(); as e) { <p class="muted small">{{ e }}</p> }
+  <div modalFooter>
+    <button class="btn" (click)="editing.set(false)">Cancel</button>
+    <button class="btn primary" [disabled]="busy() || !!formError()" (click)="save()"><app-icon name="save" [size]="15" /> Save</button>
+  </div>
+</app-ui-modal>

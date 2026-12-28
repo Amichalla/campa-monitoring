@@ -1,0 +1,130 @@
+<a class="skip" href="#main">{{ 'Skip to main content' | t }}</a>
+@if (navigating()) { <div class="route-progress" role="progressbar" aria-label="Loading page"></div> }
+
+<app-portal-header>
+  <span govRight class="gov-extra">
+    <span class="toggles" role="group" aria-label="Display preferences">
+      <button type="button" class="tg" (click)="theme.toggle()" [attr.aria-pressed]="theme.theme() === 'dark'"
+              [attr.aria-label]="(theme.theme() === 'dark' ? 'Light theme' : 'Dark theme') | t" [title]="(theme.theme() === 'dark' ? 'Light theme' : 'Dark theme') | t">
+        <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="14" />
+      </button>
+    </span>
+    <span class="bar hide-sm">|</span>
+    <a class="hide-sm" [href]="chronicleUrl" target="_blank" rel="noopener">CAMPA Chronicle <app-icon name="external" [size]="12" /></a>
+    <span class="bar hide-sm">|</span>
+    <span class="menu-wrap">
+      <button type="button" class="user-btn" (click)="toggleUser($event)" [attr.aria-expanded]="userMenu()" aria-haspopup="menu">
+        <span class="avatar">{{ initials() }}</span>
+        <span class="hide-sm">{{ auth.user()?.roleLabel || 'Account' }}</span>
+        <app-icon name="chevron-down" [size]="14" />
+      </button>
+      @if (userMenu()) {
+        <div class="pop user-pop" role="menu" (click)="$event.stopPropagation()">
+          <div class="who"><b>{{ auth.user()?.fullName }}</b><small>{{ auth.user()?.roleLabel }}</small>
+            @if (auth.user()?.organisation) { <small>{{ auth.user()?.organisation }}</small> }</div>
+          <a role="menuitem" routerLink="/profile" (click)="closeAll()"><app-icon name="settings" /> {{ 'Profile & Settings' | t }}</a>
+          <a role="menuitem" routerLink="/notifications" (click)="closeAll()"><app-icon name="bell" /> {{ 'Notifications' | t }} @if (unread()) { <span class="count">{{ unread() }}</span> }</a>
+          <button type="button" role="menuitem" class="danger" (click)="auth.logout()"><app-icon name="logout" /> {{ 'Logout' | t }}</button>
+        </div>
+      }
+    </span>
+  </span>
+  <button headAction type="button" class="burger" (click)="drawer.set(!drawer()); $event.stopPropagation()" aria-label="Open menu" [attr.aria-expanded]="drawer()" aria-controls="sidebar">
+    <app-icon name="menu" [size]="22" />
+  </button>
+</app-portal-header>
+
+<div class="frame" [class.mini]="mini()">
+  <!-- Sidebar navigation -->
+  <aside id="sidebar" class="side no-print" [class.open]="drawer()" (click)="$event.stopPropagation()">
+    <div class="side-head">
+      <span class="who">
+        <span class="avatar lg">{{ initials() }}</span>
+        <span class="txt"><b>{{ auth.user()?.fullName }}</b><small>{{ auth.user()?.roleLabel }}</small></span>
+      </span>
+      <button type="button" class="collapse hide-drawer" (click)="toggleMini()" [attr.aria-label]="(mini() ? 'Expand menu' : 'Collapse menu') | t" [title]="(mini() ? 'Expand menu' : 'Collapse menu') | t">
+        <app-icon [name]="mini() ? 'sidebar-open' : 'sidebar-close'" [size]="18" />
+      </button>
+    </div>
+    <nav aria-label="Primary">
+      @for (g of nav(); track g.id) {
+        <section class="grp" [class.shut]="isShut(g.id)" [class.has-active]="groupActive(g)">
+          <button type="button" class="grp-h" (click)="toggleGroup(g.id)" [attr.aria-expanded]="!isShut(g.id)" [title]="g.label | t">
+            <app-icon [name]="g.icon" [size]="16" /><span class="lbl">{{ g.label | t }}</span><app-icon class="chev" name="chevron-down" [size]="14" />
+          </button>
+          <ul>
+            @for (c of g.children; track c.path + c.label) {
+              <li><a [routerLink]="c.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: c.path === '/dashboard' }" (click)="drawer.set(false)" [title]="c.label | t">
+                <app-icon [name]="c.icon" [size]="17" /><span class="lbl">{{ c.label | t }}</span></a></li>
+            }
+          </ul>
+        </section>
+      }
+      <section class="grp only-drawer">
+        <ul><li><a [href]="chronicleUrl" target="_blank" rel="noopener"><app-icon name="newspaper" [size]="17" /><span class="lbl">CAMPA Chronicle</span></a></li></ul>
+      </section>
+    </nav>
+    <div class="side-foot">
+      <span class="net" [class.off]="!sync.online()" role="status">
+        <app-icon [name]="sync.online() ? 'wifi' : 'wifi-off'" [size]="15" />
+        <span class="lbl">{{ (sync.online() ? 'Online' : 'Offline') | t }}</span>
+      </span>
+      @if (sync.pending()) {
+        <button type="button" class="sync" (click)="sync.flush()" [disabled]="!sync.online() || sync.syncing()" [title]="'Sync now' | t">
+          <app-icon name="cloud-upload" [size]="15" /><span class="lbl">{{ sync.pending() }} {{ 'pending sync' | t }}</span>
+        </button>
+      }
+    </div>
+  </aside>
+  @if (drawer()) { <div class="scrim" (click)="drawer.set(false)"></div> }
+
+  <div class="main-col">
+    <div class="toolbar no-print">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a routerLink="/dashboard"><app-icon name="home" [size]="14" /></a>
+        @if (crumbGroup(); as cg) { <app-icon name="chevron-right" [size]="12" /><span>{{ cg | t }}</span> }
+        <app-icon name="chevron-right" [size]="12" /><b>{{ title() | t }}</b>
+      </nav>
+      <div class="tb-r">
+        @if (!sync.online()) { <span class="chip off"><app-icon name="wifi-off" [size]="14" /> {{ 'Offline' | t }}</span> }
+        @if (sync.pending()) {
+          <button type="button" class="chip sync" (click)="sync.flush()" [disabled]="!sync.online() || sync.syncing()">
+            <app-icon name="cloud-upload" [size]="14" /> {{ sync.pending() }} <span class="hide-sm">{{ 'pending sync' | t }}</span>
+          </button>
+        }
+        @if (push.updateReady()) { <button type="button" class="btn sm primary" (click)="push.reload()">{{ 'Update app' | t }}</button> }
+        <span class="menu-wrap">
+          <button type="button" class="icon-btn" (click)="toggleBell($event)" [attr.aria-label]="'Notifications' | t" [attr.aria-expanded]="bell()">
+            <app-icon name="bell" [size]="18" /> @if (unread()) { <span class="dot">{{ unread() }}</span> }
+          </button>
+          @if (bell()) {
+            <div class="pop bell-pop" (click)="$event.stopPropagation()">
+              <div class="bp-h"><b>{{ 'Notifications' | t }}</b><button type="button" class="link" (click)="readAll()">{{ 'Mark all read' | t }}</button></div>
+              @for (n of items().slice(0, 8); track n.id) {
+                <a class="bp-i" [class.unread]="!n.read" (click)="openN(n)"><b>{{ n.title }}</b><span>{{ n.body }}</span><small>{{ n.createdAt | date: 'dd MMM, HH:mm' }}</small></a>
+              } @empty { <p class="muted small empty">{{ "You're all caught up." | t }}</p> }
+              <a class="bp-all" routerLink="/notifications" (click)="closeAll()">{{ 'View all' | t }}</a>
+            </div>
+          }
+        </span>
+        <span class="date hide-sm">{{ today | date: 'dd MMM y' }} <span class="bar">|</span> {{ today | date: 'EEEE' }}</span>
+      </div>
+    </div>
+
+    @if (showIosHint()) {
+      <div class="ios-hint no-print">
+        <app-icon name="phone2" /> Install this app: tap <b>Share</b> <span class="share-ic"><app-icon name="share" [size]="14" /></span> then <b>Add to Home Screen</b> to get push notifications on iPhone.
+        <button type="button" class="link" (click)="dismissHint()">Got it</button>
+      </div>
+    } @else if (push.installPrompt()) {
+      <div class="ios-hint no-print"><app-icon name="phone2" /> Install CAMPA M&amp;E for offline field work &amp; notifications. <button type="button" class="btn sm primary" (click)="push.install()">{{ 'Install' | t }}</button></div>
+    }
+
+    <main id="main" class="content" tabindex="-1"><router-outlet /></main>
+
+    <footer class="foot no-print">
+      <span>&copy; {{ today.getFullYear() }} National CAMPA, MoEF&amp;CC, Government of India</span>
+      <span class="links"><a routerLink="/profile">Accessibility</a><span class="bar">|</span><span>Last updated {{ today | date: 'dd MMM y' }}</span></span>
+    </footer>
+  </div>
+</div>

@@ -1,0 +1,85 @@
+// =============================================================================
+// Design tokens — CAMPA M&E Portal (FRS v0.2 screen designs: login, National,
+// State/UT and TPM&E dashboards). Colour codes were sampled from those mock-ups.
+// Components should consume the CSS custom properties (runtime theming, dark
+// mode); the SCSS maps are for build-time maths and mixins.
+// =============================================================================
+@use 'sass:map';
+
+$palette: (
+  // Forest green — Gov bar, primary buttons, active nav pill
+  'green-950': #0c3322,
+  'green-900': #114730,
+  'green-800': #1b5e36,
+  'green-700': #2b6a4f,
+  'green-600': #326345,
+  'green-500': #407f50,
+  'green-400': #71a658,
+  'green-300': #afd290,
+  'green-200': #d5e4c7,
+  'green-100': #e2efe8,
+  'green-50': #f1f7f3,
+  // Leaf accent used in hero headlines ("Greener Tomorrow")
+  'leaf': #8cc63f,
+  'earth': #8a5a2b,
+  // Neutrals
+  'ink': #1a2e24,
+  'ink-soft': #3d4b44,
+  'muted': #66736c,
+  'line': #dfe6e3,
+  'line-strong': #c9d5d0,
+  'nav': #f2f4f3,
+  'panel-head': #ecf0f1,
+  'table-head': #d7e3df,
+  'stat-card': #f4f5f7,
+  'page': #f9fafb,
+  'white': #ffffff,
+  // Status
+  'info': #1f5f9e,
+  'info-bg': #dbe9f8,
+  'info-pill': #b9d4ef,
+  'guidance': #306786,
+  'success': #1b5e36,
+  'success-bg': #dceed6,
+  'warn': #b45f06,
+  'warn-icon': #e07b10,
+  'note-bg': #f9f1cd,
+  'danger': #c62828,
+  'danger-bg': #fdecea,
+  'link': #1a56c4,
+  'map-na': #c8c8c8,
+);
+
+@function color($key) {
+  @if not map.has-key($palette, $key) {
+    @error "Unknown colour token `#{$key}`.";
+  }
+  @return map.get($palette, $key);
+}
+
+$font-sans: 'Noto Sans', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+$space: (0: 0, 1: .25rem, 2: .5rem, 3: .75rem, 4: 1rem, 5: 1.25rem, 6: 1.5rem, 8: 2rem, 10: 2.5rem, 12: 3rem);
+
+@function space($n) {
+  @return map.get($space, $n);
+}
+
+$radius-sm: 6px;
+$radius: 10px;
+$radius-lg: 14px;
+$radius-pill: 999px;
+
+$shadow-sm: 0 1px 2px rgba(17, 71, 48, .06);
+$shadow: 0 1px 2px rgba(17, 71, 48, .06), 0 4px 14px rgba(17, 71, 48, .07);
+$shadow-lg: 0 10px 30px rgba(17, 71, 48, .14);
+
+$z: (nav: 40, header: 50, drawer: 60, dropdown: 70, dialog: 90, toast: 100);
+
+@function z($layer) {
+  @return map.get($z, $layer);
+}
+
+$control-height: 42px;
+$control-height-sm: 34px;
+$transition: .18s ease;

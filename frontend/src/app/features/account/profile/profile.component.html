@@ -1,0 +1,55 @@
+<div class="page-head"><div><h2>My profile</h2></div></div>
+<div class="grid">
+  @if (auth.user(); as u) {
+    <div class="card">
+      <div class="who"><span class="av">{{ u.fullName.charAt(0) }}</span><div><h3>{{ u.fullName }}</h3><span class="badge s-APPROVED">{{ u.roleLabel }}</span></div></div>
+      <table class="table compact">
+        <tr><th>Username</th><td>{{ u.username }}</td></tr>
+        <tr><th>Login via</th><td>{{ u.source === 'PARIVESH' ? 'PARIVESH SSO' : 'TPM&E' }}</td></tr>
+        @if (u.email) { <tr><th>Email</th><td>{{ u.email }}</td></tr> }
+        @if (u.mobile) { <tr><th>Mobile</th><td>{{ u.mobile }}</td></tr> }
+        @if (u.designation) { <tr><th>Designation</th><td>{{ u.designation }}</td></tr> }
+        @if (u.organisation) { <tr><th>Organisation</th><td>{{ u.organisation }}</td></tr> }
+        @if (u.stateName) { <tr><th>State</th><td>{{ u.stateName }}</td></tr> }
+        @if (u.divisionName) { <tr><th>Division</th><td>{{ u.divisionName }}</td></tr> }
+        @if (u.facilitatorName) { <tr><th>Facilitator</th><td>{{ u.facilitatorName }}</td></tr> }
+        @if (u.teamLeadName) { <tr><th>Team lead</th><td>{{ u.teamLeadName }}</td></tr> }
+        @if (u.lastLoginAt) { <tr><th>Last login</th><td>{{ u.lastLoginAt | date: 'dd MMM yyyy HH:mm' }}</td></tr> }
+      </table>
+    </div>
+  }
+
+  <div class="card">
+    <h3><app-icon name="bell" /> Push notifications</h3>
+    @switch (push.state()) {
+      @case ('subscribed') {
+        <p><app-icon name="check-circle" /> Enabled on this device. You will be alerted about assignments, reviews and approvals.</p>
+        <div class="btn-group"><button class="btn" (click)="test()">Send test</button><button class="btn danger" (click)="push.disable()">Disable</button></div>
+      }
+      @case ('needs-install') {
+        <p><b>iPhone / iPad:</b> notifications work only when the app is installed (iOS 16.4+).</p>
+        <ol class="small"><li>Tap the <b>Share</b> button <span aria-hidden="true"><app-icon name="share" /></span> in Safari</li><li>Choose <b>Add to Home Screen</b></li><li>Open <b>CAMPA TPM&amp;E</b> from your Home Screen and come back here</li></ol>
+      }
+      @case ('denied') { <p>Notifications are blocked. Allow them for this site in your browser / iOS Settings <app-icon name="arrow-right" /> Notifications.</p> }
+      @case ('unsupported') { <p class="muted">This browser does not support web push (or the app is running in development mode without a service worker).</p> }
+      @default {
+        <p>Get instant alerts on this device.</p>
+        <button class="btn primary" (click)="enable()" [disabled]="busy()">Enable notifications</button>
+      }
+    }
+    @if (push.installPrompt()) { <hr /><button class="btn" (click)="push.install()"><app-icon name="phone2" /> Install app</button> }
+  </div>
+
+  @if (auth.user()?.source !== 'PARIVESH') {
+    <div class="card">
+      <h3><app-icon name="key" /> Change password</h3>
+      <form class="pw" (ngSubmit)="changePw()">
+        <input type="password" name="o" placeholder="Current password" [(ngModel)]="pw.oldPassword" autocomplete="current-password" required />
+        <input type="password" name="n" placeholder="New password (min 8 chars)" [(ngModel)]="pw.newPassword" autocomplete="new-password" required minlength="8" />
+        <input type="password" name="c" placeholder="Confirm new password" [(ngModel)]="pw.confirm" autocomplete="new-password" required />
+        <button class="btn primary" [disabled]="!pw.oldPassword || pw.newPassword.length < 8 || pw.newPassword !== pw.confirm">Update password</button>
+      </form>
+    </div>
+  }
+  <div class="card"><button class="btn danger block" (click)="auth.logout()">Sign out</button></div>
+</div>

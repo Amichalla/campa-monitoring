@@ -1,0 +1,50 @@
+@use 'abstracts' as *;
+
+:host { display: block; }
+
+.wrap { @include container; }
+.bar { opacity: .55; margin-inline: .5rem; }
+.hide-sm { @include down(sm) { display: none !important; } }
+
+.gov-bar {
+  background: var(--gov-bar);
+  color: #fff;
+  font-size: .78rem;
+  @include safe-area(top);
+  .wrap { @include flex(center, space-between, space(3)); min-height: 34px; }
+}
+.gov-l { @include truncate; }
+.gov-r { @include flex(center, flex-end, 0); flex-shrink: 0; }
+app-language-select { margin-left: .5rem; }
+.fonts {
+  @include flex(center, flex-start, 2px);
+  button {
+    background: none; border: 0; color: #fff; cursor: pointer; padding: .15rem .35rem; border-radius: 4px; font: inherit; font-weight: 600;
+    &.on { background: rgba(255, 255, 255, .18); }
+    &:focus-visible { @include focus-ring; }
+  }
+}
+
+.portal-head {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  .wrap { @include flex(center, space-between, space(4)); min-height: 92px; padding-block: space(2); }
+  @include down(md) { .wrap { min-height: 68px; gap: space(2); } }
+}
+.brand .logo { height: 76px; width: auto; display: block; @include down(md) { height: 48px; } }
+.title {
+  flex: 1;
+  text-align: center;
+  min-width: 0;
+  .emblem { height: 38px; display: block; margin: 0 auto 2px; @include down(md) { display: none; } }
+  h1 { margin: 0; font-size: clamp(1rem, 2.4vw, 1.65rem); font-weight: 700; color: var(--brand-d); letter-spacing: .2px; line-height: 1.2; }
+  p { margin: 2px 0 0; color: var(--muted); font-size: clamp(.7rem, 1.2vw, .9rem); @include down(sm) { display: none; } }
+}
+:host-context(html[data-theme='dark']) .title h1 { color: var(--leaf); }
+.tagline {
+  @include flex(center, flex-end, .4rem);
+  color: var(--brand);
+  span { display: flex; flex-direction: column; line-height: 1.1; font-size: .85rem; }
+  small { color: var(--muted); }
+  @include down(md) { display: none; }
+}

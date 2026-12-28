@@ -1,0 +1,166 @@
+<app-ui-page-banner heading="Team Work & Reassignment"
+  [subtitle]="canBlock() ? 'Block or re-enable Field Enumerators and hand their pending works to other enumerators. Every change is kept on record.' : 'Reassign the pending works of a blocked Field Enumerator of your team to one or more enumerators.'"
+  icon="shuffle" />
+
+@if (error()) {
+  <div class="alert err">{{ error() }}</div>
+}
+
+<div class="stats">
+  <app-ui-stat-card label="Field Enumerators" [value]="stats().total" icon="users" [loading]="members() === null" />
+  <app-ui-stat-card label="Active" [value]="stats().active" icon="check-circle" tone="teal" [loading]="members() === null" />
+  <app-ui-stat-card label="Blocked" [value]="stats().blocked" icon="lock" tone="red" [loading]="members() === null" />
+  <app-ui-stat-card label="Works awaiting reassignment" [value]="stats().awaiting" icon="shuffle" tone="amber" [loading]="members() === null" />
+</div>
+
+<div class="toolbar">
+  <div class="seg" role="tablist" aria-label="Filter">
+    <button role="tab" [class.on]="filter() === 'all'" (click)="filter.set('all')">All</button>
+    <button role="tab" [class.on]="filter() === 'blocked'" (click)="filter.set('blocked')">Blocked</button>
+    <button role="tab" [class.on]="filter() === 'pending'" (click)="filter.set('pending')">Awaiting reassignment</button>
+  </div>
+  <input class="search" type="search" placeholder="Search name, login, division or Team Lead" [ngModel]="q()" (ngModelChange)="q.set($event)" aria-label="Search" />
+</div>
+
+<app-ui-panel [flush]="true">
+  <div class="scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Field Enumerator</th><th>Team Lead</th><th>Division</th><th>Status</th>
+          <th class="num">Pending works</th><th class="num">Open forms</th><th class="num">Submitted</th><th class="num">Approved</th><th class="num">Returned</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (members() === null) { <tr><td colspan="10"><div class="page-loading"></div></td></tr> }
+        @for (m of shown(); track m.id) {
+          <tr [class.blocked]="!m.active">
+            <td><b>{{ m.fullName }}</b> <small class="muted d">{{ m.username }}{{ m.stateName ? ' - ' + m.stateName : '' }}</small></td>
+            <td>{{ m.teamLeadName || '-' }}</td>
+            <td>{{ m.divisionName || '-' }}</td>
+            <td>
+              @if (m.active) { <app-ui-status-pill status="ACTIVE" text="Active" /> }
+              @else {
+                <app-ui-status-pill status="REJECTED" text="Blocked" />
+                @if (m.blockedReason) { <small class="muted d reason" [title]="m.blockedReason">{{ m.blockedReason }}</small> }
+                @if (m.blockedAt) { <small class="muted d">{{ m.blockedByName }} - {{ m.blockedAt | date: 'dd MMM y' }}</small> }
+              }
+            </td>
+            <td class="num" [class.warn]="!m.active && m.pendingWorks">{{ m.pendingWorks }}</td>
+            <td class="num">{{ m.pendingForms }}</td>
+            <td class="num">{{ m.submittedForms }}</td>
+            <td class="num">{{ m.approvedForms }}</td>
+            <td class="num">{{ m.returnedForms }}</td>
+            <td class="actions">
+              @if (canBlock()) {
+                @if (m.active) {
+                  <button class="btn sm danger" [disabled]="busy()" (click)="block(m)"><app-icon name="lock" [size]="14" /> Block</button>
+                } @else {
+                  <button class="btn sm" [disabled]="busy()" (click)="unblock(m)"><app-icon name="check" [size]="14" /> Re-enable</button>
+                }
+              }
+              <button class="btn sm primary" [disabled]="busy() || !m.pendingWorks" (click)="openReassign(m)"
+                [title]="m.pendingWorks ? 'Reassign pending works' : 'No pending works'"><app-icon name="shuffle" [size]="14" /> Reassign</button>
+              <button class="btn sm ghost" (click)="openHistory(m)"><app-icon name="history" [size]="14" /> History</button>
+            </td>
+          </tr>
+        } @empty {
+          @if (members() !== null) {
+            <tr><td colspan="10"><app-ui-empty-state icon="users" heading="No Field Enumerators" message="No Field Enumerators match this view." /></td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</app-ui-panel>
+
+@if (from(); as m) {
+  <app-ui-modal [open]="true" [heading]="'Reassign pending work of ' + m.fullName" icon="shuffle" size="lg" (closed)="from.set(null)">
+    @if (pending() === null) {
+      <div class="page-loading"></div>
+    } @else {
+      <section class="step">
+        <h4>1. Works to move <small class="muted">({{ pickedSites().size }} of {{ pending()!.length }} selected)</small></h4>
+        @if (!pending()!.length) {
+          <p class="muted">No pending works with {{ m.fullName }}.</p>
+        } @else {
+          <div class="scroll box">
+            <table class="table compact">
+              <thead><tr>
+                <th><input type="checkbox" [checked]="pickedSites().size === pending()!.length" (change)="toggleAllSites()" aria-label="Select all works" /></th>
+                <th>Package</th><th>Division</th><th>Work</th><th>Status</th><th class="num">Open forms</th>
+              </tr></thead>
+              <tbody>
+                @for (p of pending(); track p.siteId) {
+                  <tr (click)="toggle('sites', p.siteId)" class="pick">
+                    <td><input type="checkbox" [checked]="pickedSites().has(p.siteId)" (click)="$event.stopPropagation()" (change)="toggle('sites', p.siteId)" [attr.aria-label]="'Select ' + (p.workCode || p.siteId)" /></td>
+                    <td>{{ p.packageLabel }} <small class="muted d">{{ p.stateName }} {{ p.cycle }}</small></td>
+                    <td>{{ p.divisionName || '-' }}</td>
+                    <td><b>{{ p.workCode || 'Site ' + p.siteId }}</b> <small class="muted d">{{ p.activityName }}</small></td>
+                    <td>{{ p.status === 'DRAFT' ? 'In progress' : 'Not started' }}</td>
+                    <td class="num">{{ p.pendingForms }} / {{ p.totalForms }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="step">
+        <h4>2. Give to <small class="muted">(pick one or more - works are shared evenly)</small>
+          @if (targets().length > 1) { <button class="link" type="button" (click)="toggleAllTargets()">{{ pickedTargets().size === targets().length ? 'Clear' : 'Select all' }}</button> }
+        </h4>
+        @if (!targets().length) {
+          <p class="muted">No other active Field Enumerator of this Monitoring Entity in {{ m.stateName || 'this State/UT' }}. Add or re-enable one first.</p>
+        } @else {
+          <div class="targets">
+            @for (t of targets(); track t.id) {
+              <label class="target" [class.on]="pickedTargets().has(t.id)">
+                <input type="checkbox" [checked]="pickedTargets().has(t.id)" (change)="toggle('targets', t.id)" />
+                <span><b>{{ t.fullName }}</b>
+                  <small class="muted d">{{ t.divisionName || 'No division' }}{{ t.teamLeadName ? ' - TL ' + t.teamLeadName : '' }}</small>
+                  <small class="muted d">Current load: {{ t.pendingWorks }} work(s), {{ t.pendingForms }} open form(s)</small>
+                </span>
+              </label>
+            }
+          </div>
+        }
+        @if (share()) { <p class="hint"><app-icon name="info" [size]="14" /> {{ share() }}</p> }
+      </section>
+
+      <section class="step">
+        <h4>3. Remarks <small class="muted">(kept in the history)</small></h4>
+        <textarea rows="2" [(ngModel)]="reason" maxlength="300" aria-label="Remarks"></textarea>
+      </section>
+    }
+    <div modalFooter>
+      <button class="btn" (click)="from.set(null)">Cancel</button>
+      <button class="btn primary" [disabled]="busy() || !pickedSites().size || !pickedTargets().size" (click)="reassign()">
+        Reassign {{ pickedSites().size || '' }} work(s)
+      </button>
+    </div>
+  </app-ui-modal>
+}
+
+@if (historyOf(); as m) {
+  <app-ui-modal [open]="true" [heading]="'Work history - ' + m.fullName" icon="history" size="lg" (closed)="historyOf.set(null)">
+    @if (history() === null) {
+      <div class="page-loading"></div>
+    } @else if (!history()!.length) {
+      <p class="muted">Nothing recorded yet.</p>
+    } @else {
+      <ol class="timeline">
+        @for (h of history(); track $index) {
+          <li>
+            <div class="when">{{ h.at | date: 'dd MMM y, HH:mm' }}</div>
+            <div><b>{{ actionLabel(h.action) }}</b> <small class="muted by">by {{ h.actorName }}</small></div>
+            <div class="details">{{ h.details }}</div>
+          </li>
+        }
+      </ol>
+    }
+    <div modalFooter><button class="btn" (click)="historyOf.set(null)">Close</button></div>
+  </app-ui-modal>
+}

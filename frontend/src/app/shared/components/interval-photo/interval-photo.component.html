@@ -1,0 +1,41 @@
+<div class="ivp">
+  @if (!field().lengthKey) {
+    <div class="len">
+      <label>Total length (m)</label>
+      <input type="number" inputmode="decimal" min="0" step="any" [disabled]="readonly()" [ngModel]="value()?.lengthM" (ngModelChange)="setLength($event)" placeholder="e.g. 500" />
+    </div>
+  }
+  @if (length() == null || length()! <= 0) {
+    <p class="muted small"><app-icon name="ruler" /> {{ field().lengthKey ? 'Enter the length above' : 'Enter the total length' }} - the photo points are worked out automatically.</p>
+  } @else {
+    <div class="plan">
+      <span><app-icon name="ruler" /> {{ formatM(length()!) }}</span>
+      <span>Photo every <b>{{ formatM(every()!) }}</b></span>
+      <span [class.ok]="done() === points().length">{{ done() }} / {{ points().length }} captured</span>
+    </div>
+    <div class="slots">
+      @for (p of points(); track p; let i = $index) {
+        @let s = shotAt(p);
+        <figure [class.done]="!!s?.fileId">
+          <figcaption>{{ label(p, i) }}</figcaption>
+          @if (s?.fileId) {
+            <a [href]="url(s!.fileId!)" target="_blank"><img [src]="url(s!.fileId!)" [alt]="'Photo at ' + formatM(p)" loading="lazy" /></a>
+            @if (s!.latitude) { <small class="geo"><app-icon name="pin" /> {{ s!.latitude }}, {{ s!.longitude }}</small> }
+            @if (!readonly()) { <button type="button" class="rm" (click)="remove(p)" aria-label="Remove"><app-icon name="x" /></button> }
+          } @else if (!readonly()) {
+            <button type="button" class="btn sm" [disabled]="busyAt() !== null" (click)="cam.click()">
+              <app-icon name="camera" /> {{ busyAt() === p ? 'Uploading…' : 'Capture' }}
+            </button>
+            <input #cam type="file" accept="image/*" capture="environment" hidden (change)="picked($event, p)" />
+          } @else {
+            <small class="muted">Not captured</small>
+          }
+        </figure>
+      }
+    </div>
+    @if (stale().length && !readonly()) {
+      <p class="small warn">{{ stale().length }} photo(s) were taken for points no longer needed after the length changed.
+        <button type="button" class="btn sm" (click)="dropStale()">Remove them</button></p>
+    }
+  }
+</div>

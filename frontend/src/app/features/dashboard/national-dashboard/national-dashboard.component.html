@@ -1,0 +1,76 @@
+<app-ui-page-banner heading="National Authority Dashboard" subtitle="Overview of CAMPA Monitoring & Evaluation" icon="bars">
+  <a class="btn sm outline" routerLink="/schedules"><app-icon name="calendar-clock" [size]="16" /> Selection schedule</a>
+  <a class="btn sm outline" routerLink="/dashboard/overview"><app-icon name="chart" [size]="16" /> Inspection analytics</a>
+  <a class="btn sm outline" routerLink="/analytics"><app-icon name="chart" [size]="16" /> Activity analytics</a>
+  <a class="btn sm outline" routerLink="/tracker"><app-icon name="check-circle" [size]="16" /> Work completion tracker</a></app-ui-page-banner>
+
+@if (error()) {
+  <div class="alert err">{{ error() }} <button class="link" (click)="load()">Retry</button></div>
+}
+
+<app-dashboard-top [stats]="data()?.stats ?? null" [links]="cardLinks" />
+
+<div class="cols">
+  <app-ui-panel heading="State's Monitoring Locations" subtitle="Share of selected sites finalised" icon="map">
+    <app-india-tile-map [data]="coverage()" [selected]="state()" (pick)="pickState($event)" />
+    <div class="map-foot">
+      <app-ui-select class="fy" [options]="cycles()" placeholder="All financial years" [ngModel]="cycle()" (ngModelChange)="cycle.set($event)" label="Financial Year" />
+      @if (state()) { <button class="btn sm" (click)="state.set(null)"><app-icon name="x" [size]="14" /> {{ state() }}</button> }
+      <a class="btn sm primary" routerLink="/packages">View all packages <app-icon name="arrow-right" [size]="14" /></a>
+    </div>
+  </app-ui-panel>
+
+  <app-ui-panel heading="States/UTs Approved TPM&E Reports" subtitle="Shared automatically on State/UT approval" icon="file-check" [flush]="true">
+    <span panelActions class="acts">
+      <button class="icon" title="Excel" aria-label="Export to Excel" (click)="exportReports('excel')"><app-icon name="excel" [size]="18" /></button>
+      <button class="icon" title="PDF" aria-label="Export to PDF" (click)="exportReports('pdf')"><app-icon name="pdf" [size]="18" /></button>
+    </span>
+    <div class="scroll">
+      <table class="table compact">
+        <thead><tr><th>Financial Year</th><th>State/UT</th><th>Report</th><th class="c">Download</th></tr></thead>
+        <tbody>
+          @for (r of reports(); track r.id) {
+            <tr>
+              <td>{{ r.cycle }}</td>
+              <td>{{ r.stateName }}<small class="muted d">Package {{ r.packageNo }}</small></td>
+              <td>{{ r.typeLabel }} <small class="muted">v{{ r.version }}</small><small class="muted d">{{ r.reviewedAt | date: 'dd MMM y' }}</small></td>
+              <td class="c"><button class="pdf" (click)="download(r)" [attr.aria-label]="'Download ' + r.fileName"><app-icon name="pdf" [size]="16" /> PDF</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4"><app-ui-empty-state icon="file-check" heading="No approved reports yet" message="Reports appear here once a State/UT approves them." /></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="more"><a routerLink="/reports">View all reports <app-icon name="arrow-right" [size]="14" /></a></div>
+  </app-ui-panel>
+
+  <app-ui-panel heading="Status Reports TPM&E" subtitle="Package progress by State/UT" icon="list-checks" [flush]="true">
+    <span panelActions class="acts">
+      <button class="icon" title="Excel" aria-label="Export package status to Excel" (click)="exportStatus()"><app-icon name="excel" [size]="18" /></button>
+    </span>
+    <div class="scroll">
+      <table class="table compact">
+        <thead><tr><th>State/UT</th><th>Financial Year</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (row of statusRows(); track row.stateName + row.cycle) {
+            <tr>
+              <td><b>{{ row.stateName }}</b></td>
+              <td>{{ row.cycle }}</td>
+              <td class="pk">
+                @for (p of row.packages; track p.id) {
+                  <a [routerLink]="['/packages', p.id]">Package {{ p.packageNo }}</a> &ndash; <app-ui-status-pill [status]="p.status" [text]="p.statusLabel" />
+                  @if (p.midTerm || p.finalReport) { <small class="muted">({{ p.finalReport ? 'Annual' : 'Half yearly' }})</small> }
+                  <br />
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3"><app-ui-empty-state icon="package" heading="No packages yet" message="Packages are created automatically on the scheduled selection date." /></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="more"><a routerLink="/packages">View all <app-icon name="arrow-right" [size]="14" /></a></div>
+  </app-ui-panel>
+</div>

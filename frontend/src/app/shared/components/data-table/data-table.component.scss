@@ -1,0 +1,10 @@
+.dt-toolbar { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-bottom:.5rem }
+.dt-search { flex: 1 1 200px; max-width: 320px }
+.dt-count { color: var(--muted); font-size: .85rem }
+.dt-scroll { overflow-x: auto; border-radius: 10px; border: 1px solid var(--line) }
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap }
+tr.clickable { cursor: pointer }
+td.empty { text-align:center; color: var(--muted); padding: 2rem }
+td.actions { white-space: nowrap }
+.dt-pager { display:flex; gap:.5rem; align-items:center; justify-content:flex-end; margin-top:.5rem; font-size:.9rem }
+.dt-pager select { width:auto }

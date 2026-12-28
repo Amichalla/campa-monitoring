@@ -1,0 +1,19 @@
+@use 'abstracts' as *;
+
+:host { display: block; }
+.scroll { overflow-x: auto; @include scrollbar; }
+.d { display: block; }
+.act { white-space: nowrap; .btn + .btn { margin-left: .3rem; } }
+.toolbar {
+  @include flex(center, space-between, space(2));
+  margin-bottom: space(2);
+  .search { flex: 1; max-width: 26rem; padding: .45rem .7rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); color: var(--fg); font: inherit; }
+}
+.grid {
+  display: grid;
+  gap: space(3);
+  grid-template-columns: 1fr;
+  @include up(md) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .full { grid-column: 1 / -1; }
+}
+.alert.warn { background: var(--note-bg); border-left: 3px solid var(--accent); padding: .5rem .75rem; margin-bottom: space(2); }

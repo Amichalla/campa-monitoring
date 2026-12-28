@@ -1,0 +1,46 @@
+<div class="gh-util no-print">
+  <div class="gh-wrap">
+    <a href="#main" class="skip">Skip to main content</a>
+    <span class="spacer"></span>
+    <span class="gh-gov">भारत सरकार | Government of India</span>
+    <span class="fs" aria-label="Text size">
+      <button type="button" (click)="font(-1)" aria-label="Decrease text size">A-</button>
+      <button type="button" (click)="font(0)" aria-label="Default text size">A</button>
+      <button type="button" (click)="font(1)" aria-label="Increase text size">A+</button>
+    </span>
+  </div>
+</div>
+<header class="gh-mast">
+  <div class="gh-wrap gh-row">
+    <a routerLink="/" class="gh-side gh-left" aria-label="Ministry of Environment, Forest and Climate Change">
+      <img src="assets/logos/prakriti.png" alt="MoEF&CC - Nature protects if she is protected" />
+    </a>
+    <a routerLink="/" class="gh-center">
+      <img class="emblem" src="assets/logos/emblem-gold.png" alt="National Emblem of India" />
+      <div class="gh-title">
+        <b>National Compensatory Afforestation Fund Management and Planning Authority</b>
+        <span class="abbr">(Harit GyaanKosh)</span>
+        <small>Ministry of Environment, Forest and Climate Change · Government of India</small>
+      </div>
+    </a>
+    <a routerLink="/" class="gh-side gh-right" aria-label="National CAMPA">
+      <img src="assets/logos/campa-logo.png" alt="National CAMPA logo" />
+    </a>
+  </div>
+</header>
+<nav class="gh-nav no-print" [class.open]="open()">
+  <div class="gh-wrap gh-navrow">
+    <button class="gh-burger" type="button" (click)="open.set(!open())" aria-label="Menu"><app-icon [name]="open() ? 'x' : 'menu'" /></button>
+    <div class="gh-links">
+      <a [href]="chronicleUrl" (click)="open.set(false)"><app-icon name="home" [size]="16" /> National CAMPA Home</a>
+      <a [href]="chronicleUrl + '/news'" (click)="open.set(false)"><app-icon name="newspaper" [size]="16" /> CAMPA Chronicle</a>
+      <a routerLink="/login" routerLinkActive="on" (click)="open.set(false)"><app-icon name="clipboard-check" [size]="16" /> TPM&amp;E</a>
+    </div>
+    <span class="spacer"></span>
+    @if (loggedIn()) {
+      <a class="gh-cta" routerLink="/dashboard"><app-icon name="dashboard" [size]="16" /> My Dashboard</a>
+    } @else {
+      <a class="gh-cta" routerLink="/login"><app-icon name="login" [size]="16" /> Login</a>
+    }
+  </div>
+</nav>

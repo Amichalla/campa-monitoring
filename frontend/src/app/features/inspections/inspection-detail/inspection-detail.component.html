@@ -1,0 +1,142 @@
+@if (i(); as i) {
+  <div class="page-head">
+    <div>
+      <h2>{{ i.siteName }} <span class="badge" [class]="'badge s-' + i.status">{{ i.status }}</span></h2>
+      <p class="muted small">{{ i.code }} · {{ i.activityName }} · {{ i.stateName }}@if (i.divisionName) {, {{ i.divisionName }}} · FY {{ i.finYear }}<br />
+        Inspector: <b>{{ i.inspectorName }}</b>@if (i.teamLeadName) { · TL: {{ i.teamLeadName }}}@if (i.facilitatorName) { · Facilitator: {{ i.facilitatorName }}}
+        @if (i.dueDate) { · Due {{ i.dueDate | date: 'dd MMM yyyy' }} }
+        @if (i.submitDeviceUuid || i.deviceUuid) {<br />Device: <code>{{ i.submitDeviceUuid || i.deviceUuid }}</code>}</p>
+    </div>
+    <div class="actions no-print">
+      <button class="btn" (click)="pdf()"><app-icon name="pdf" /> PDF</button>
+      <button class="btn" (click)="print()"><app-icon name="print" /> Print</button>
+    </div>
+  </div>
+
+  @if (i.reviewComment) { <div class="alert" [class.err]="i.status === 'RETURNED'"><b>Review comment:</b> {{ i.reviewComment }}</div> }
+  @if (queued(); as q) {
+    <div class="alert warn no-print" role="status"><app-icon name="cloud-off" [size]="16" />
+      {{ q === 'submit' ? 'Submission queued on this device' : 'Draft queued on this device' }} - it will be sent automatically when you are online.
+      @if (offline.online()) { <button class="btn sm primary" (click)="offline.flush()" [disabled]="offline.syncing()">Sync now</button> }</div>
+  }
+  @if (patched(); as p) {
+    <div class="alert no-print" role="status"><app-icon name="check-circle" [size]="16" />
+      Data saved on this device on {{ p.at | date: 'dd MMM, HH:mm' }} has been filled into the form{{ p.queued ? '' : ' and will be saved to the server automatically' }}.
+      <button class="btn sm" (click)="discard()">Discard device copy</button></div>
+  }
+
+  @if (i.work; as w) {
+    <div class="card work-card">
+      <div class="wc-head">
+        <div><small class="muted">CAMPA APO work (PARIVESH)</small>
+          <h3>{{ w.workCode }} · {{ w.majorheadName }}</h3>
+          <small>{{ w.mainName }} · {{ w.divisionName }} · FY {{ w.finYear }}@if (w.workTypeName) { · {{ w.workTypeName }}}</small></div>
+        <div class="wc-tags">
+          @if (i.assignmentMode === 'RANDOM') { <span class="tag rnd"><app-icon name="dice" /> Random draw</span> } @else { <span class="tag">Assigned manually</span> }
+          <span class="tag">Weightage {{ i.workWeight ?? w.weight }}</span>
+          @if (w.logframeCode) { <span class="tag lf">Log frame {{ w.logframeCode }}</span> }
+          @if (i.workActivitySeq) { <span class="tag act"><app-icon name="clipboard" [size]="12" /> Activity #{{ i.workActivitySeq }} · {{ i.workActivityName }}</span> }
+        </div>
+      </div>
+      <div class="wc-kpis">
+        @if (fieldView()) {
+          <div><small>Physical target</small><b>{{ w.approvedPhysical ?? '-' }} <i>{{ w.unitHeading }}</i></b></div>
+        } @else {
+        <div><small>Approved physical</small><b>{{ w.approvedPhysical ?? '-' }} <i>{{ w.unitHeading }}</i></b></div>
+        <div><small>Carried out (reported)</small><b>{{ w.carriedOut ?? '-' }}</b><small>{{ w.physicalPct ?? '-' }}% of approved</small></div>
+        <div><small>Approved by National CAMPA</small><b>₹ {{ (w.fundNational ?? 0) / 1e5 | number: '1.2-2' }} L</b></div>
+        <div><small>Utilised by State</small><b>₹ {{ (w.utilisedFund ?? 0) / 1e5 | number: '1.2-2' }} L</b><small>{{ w.financialPct ?? '-' }}% utilised</small></div>
+        }
+      </div>
+      <app-work-activities [work]="w" [verified]="answers" [focus]="i.workActivitySeq ?? null" [targetsOnly]="fieldView()" />
+    </div>
+  }
+
+  <!-- DEMO-OFF KML: KML boundary + site location check for TL / ground worker, disabled for the demo. Remove this comment wrapper to enable.
+  @if (kmlDocs().length || kmlState() || kmlCheck()) {
+    <div class="card kml-card">
+      <div class="kml-top">
+        <h3><app-icon name="map-pinned" [size]="17" /> APO KML boundary &amp; site location check</h3>
+        @if (kmlCheck(); as c) {
+          <span class="kml-res" [class.ok]="c.inside" [class.bad]="!c.inside">
+            <app-icon [name]="c.inside ? 'check-circle' : 'warning'" [size]="14" />
+            {{ c.inside ? 'Inspector was inside the boundary' : 'Inspector was ' + c.distanceM + ' m outside the boundary' }} · {{ c.at | date: 'dd MMM, HH:mm' }}</span>
+        } @else if (canEdit() && kmlDocs().length) {
+          <span class="kml-res todo"><app-icon name="target" [size]="14" /> At the site, open <b>Site check</b> to record your location</span>
+        }
+      </div>
+      @if (kmlDocs().length > 1) {
+        <div class="kml-chips no-print" role="tablist" aria-label="KML files of this work">
+          @for (d of kmlDocs(); track d.uuid; let n = $index) {
+            <button type="button" role="tab" [class.on]="kmlSel() === n" [attr.aria-selected]="kmlSel() === n" (click)="kmlSel.set(n)">
+              <app-icon name="map" [size]="12" /> {{ d.name || d.uuid }}@if (d.areaHa) { · {{ d.areaHa | number: '1.1-1' }} ha}</button>
+          }
+        </div>
+      }
+      @if (kmlDocs()[kmlSel()]; as d) {
+        <div class="no-print">
+          <app-kml-viewer [detail]="d" [check]="kmlCheck()" [canCheck]="canEdit()" [withMoney]="!fieldView()" [startTab]="canEdit() && !kmlCheck() ? 'site' : 'map'" (checked)="onKmlChecked($event)" />
+        </div>
+        <p class="print-only small">KML: {{ d.name }} · {{ d.areaHa | number: '1.2-2' }} ha · centre {{ d.centroidLat | number: '1.5-5' }}, {{ d.centroidLng | number: '1.5-5' }}
+          @if (kmlCheck(); as c) { · Inspector GPS {{ c.lat }}, {{ c.lng }} ({{ c.inside ? 'inside' : c.distanceM + ' m outside' }})}</p>
+      } @else if (kmlState() === 'loading') {
+        <p class="muted small"><app-icon name="refresh" class="spin" [size]="13" /> Loading the KML from PARIVESH…</p>
+      } @else if (kmlState() === 'error') {
+        <p class="muted small"><app-icon name="cloud-off" [size]="13" /> KML could not be loaded{{ offline.online() ? '' : ' (offline and not saved on this device yet - open this inspection once while online)' }}.
+          <button type="button" class="btn sm" (click)="retryKml()">Retry</button></p>
+      } @else if (kml() && !kmlDocs().length) {
+        <p class="muted small">No KML is attached to this work in PARIVESH.</p>
+      }
+    </div>
+  }
+  DEMO-OFF KML end -->
+
+  @if (i.score != null) {
+    <div class="grid2">
+      @if (i.score != null) {
+        <div class="card score-card">
+          <div class="big"><span class="score-pill xl" [style.--s]="i.score">{{ i.score | number: '1.1-2' }}</span><div><b>{{ i.grade }}</b><small>{{ i.composite ? 'Composite score (0-5)' : 'Overall score (0-5)' }}</small></div></div>
+          @if (i.composite; as c) {
+            <table class="table compact comp"><thead><tr><th>Component</th><th class="num">Weight</th><th class="num">Score</th><th></th></tr></thead>
+              <tbody>@for (k of compKeys; track k[0]) {
+                <tr [class.na]="c.components[k[0]] == null"><td>{{ k[1] }}</td><td class="num">{{ (c.weights[k[0]] ?? 0) * 100 | number: '1.0-0' }}%</td>
+                  <td class="num">{{ c.components[k[0]] ?? 'n/a' }}</td><td><div class="bar"><span [style.width.%]="(c.components[k[0]] ?? 0) * 20"></span></div></td></tr>
+              }</tbody></table>
+            @if (c.flags.length) { <div class="flags">@for (f of c.flags; track f) { <div><app-icon name="info" /> {{ f }}</div> }</div> }
+          }
+          @if (i.scoreBreakdown?.indicators?.length) {
+            <table class="table compact"><thead><tr><th>Indicator</th><th>Input</th><th>Score</th></tr></thead>
+              <tbody>@for (x of i.scoreBreakdown.indicators; track x.key) { <tr><td>{{ x.label }}</td><td>{{ x.input ?? '-' }}</td><td>{{ x.score ?? '-' }}</td></tr> }</tbody></table>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <app-dynamic-form #df [schema]="schema()" [answers]="answers" [readonly]="!canEdit()" [expandAll]="printing()" (changed)="changed()" />
+
+  @if (canEdit()) {
+    <div class="savebar no-print">
+      <small class="muted">{{ saveState() }}</small><span class="spacer"></span>
+      <button class="btn" (click)="save()" [disabled]="busy()"><app-icon name="save" /> Save draft</button>
+      <button class="btn primary" (click)="submit()" [disabled]="busy()"><app-icon name="check" /> Submit for approval</button>
+    </div>
+  }
+  @if (canReview()) {
+    <div class="card review no-print">
+      <h3>Approval</h3>
+      <p class="muted small">Once you approve, this activity form shows under "Monitored Activities" for National, CEO, the State/UT and the DFO.</p>
+      <textarea rows="2" [(ngModel)]="comment" placeholder="Comment (required when returning)"></textarea>
+      <div class="row-actions">
+        <button class="btn primary" (click)="review('APPROVE')"><app-icon name="check-circle" /> Approve</button>
+        <button class="btn danger" (click)="review('RETURN')"><app-icon name="undo" /> Return for correction</button>
+      </div>
+    </div>
+  } @else if ((i.status === 'SUBMITTED' || i.status === 'VERIFIED') && i.approverName) {
+    <div class="card review no-print"><p class="muted small"><app-icon name="hourglass" [size]="14" /> Awaiting approval by <b>{{ i.approverName }}</b> ({{ i.approverRole }}).</p></div>
+  }
+} @else if (loadError()) {
+  <div class="alert err" role="alert"><app-icon name="warning" [size]="16" /> {{ loadError() }}</div>
+} @else {
+  <p class="muted">Loading…</p>
+}

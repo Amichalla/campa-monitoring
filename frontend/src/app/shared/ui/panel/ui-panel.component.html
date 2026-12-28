@@ -1,0 +1,19 @@
+<section class="panel">
+  @if (heading()) {
+    <header class="head">
+      @if (icon()) {
+        <span class="ic"><app-icon [name]="icon()!" [size]="22" /></span>
+      }
+      <div class="tt">
+        <h3>{{ heading() }}</h3>
+        @if (subtitle()) {
+          <small>{{ subtitle() }}</small>
+        }
+      </div>
+      <div class="acts"><ng-content select="[panelActions]" /></div>
+    </header>
+  }
+  <div class="body" [class.flush]="flush()">
+    <ng-content />
+  </div>
+</section>

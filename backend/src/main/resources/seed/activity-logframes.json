@@ -1,0 +1,330 @@
+{
+  "note": "One log frame per CAMPA activity (Fencing, Nursery, Soil working ...) for every programme listed below. 'Load standard log frames' creates <PROGRAMME>-<CODE> for each template whose 'match' names an activity under that programme's PARIVESH sub-activity, publishes it and links it to those activities. Items without 'kind' are fields; ids are filled in automatically. Activities not matched by any template get the 'fallback' form; names in 'skip' get none.",
+  "programmes": [
+    { "code": "CA", "name": "Compensatory Afforestation", "subActivityId": 16, "category": "MANDATORY", "datasheets": false },
+    { "code": "ANR", "name": "Assisted Natural Regeneration", "subActivityId": 24, "category": "NPV", "datasheets": true },
+    { "code": "AR", "name": "Artificial Regeneration", "subActivityId": 25, "category": "NPV", "datasheets": false }
+  ],
+  "skip": ["Not Applicable"],
+  "templates": [
+    {
+      "code": "SURVEY", "name": "Survey and demarcation", "match": ["Survey and demarcation of the site as per KML"],
+      "sections": [
+        { "title": "Boundary verification", "description": "Walk the boundary with the approved KML loaded on the device.",
+          "items": [
+            { "kind": "indicator", "work": "Demarcation of the site boundary", "indicator": "Boundary length demarcated vs KML perimeter (m)", "band": "STD", "method": "GPS walk of the boundary compared with the APO KML", "evidence": ["Geo-tagged photographs", "GPS track / KML of the walk"] },
+            { "key": "sv_area_apo", "label": "Area as per APO / KML", "type": "number", "unit": "ha", "required": true },
+            { "key": "sv_area_gps", "label": "Area measured by GPS walk", "type": "number", "unit": "ha", "required": true },
+            { "key": "sv_area_pct", "label": "Area verified", "type": "formula", "formula": "{sv_area_gps} / {sv_area_apo} * 100", "unit": "%", "decimals": 1 },
+            { "key": "sv_perimeter", "label": "Perimeter walked", "type": "number", "unit": "m", "required": true },
+            { "key": "sv_overlap", "label": "Overlap with another plantation / encroachment observed", "type": "radio", "required": true, "options": ["None", "Minor", "Significant"] },
+            { "key": "sv_overlap_area", "label": "Area under overlap / encroachment", "type": "number", "unit": "ha", "showIf": { "key": "sv_overlap", "op": "in", "values": ["Minor", "Significant"] }, "requiredIf": { "key": "sv_overlap", "op": "in", "values": ["Minor", "Significant"] } },
+            { "key": "sv_track", "label": "GPS track / KML of the boundary walk", "type": "file" }
+          ] },
+        { "title": "Boundary pillars",
+          "items": [
+            { "key": "sv_pillars_apo", "label": "Pillars / cairns sanctioned", "type": "number", "unit": "Nos" },
+            { "key": "sv_pillars", "label": "Pillars / cairns found", "type": "number", "unit": "Nos", "required": true },
+            { "key": "sv_pillars_pct", "label": "Pillars found vs sanctioned", "type": "formula", "formula": "{sv_pillars} / {sv_pillars_apo} * 100", "unit": "%", "decimals": 1 },
+            { "key": "sv_pillar_numbered", "label": "Pillars numbered and painted", "type": "yesno" },
+            { "key": "sv_photos", "label": "Photographs along the boundary", "type": "interval_photo", "lengthKey": "sv_perimeter", "intervalMode": "tiered", "required": true }
+          ] }
+      ]
+    },
+    {
+      "code": "SOIL", "name": "Soil working", "match": ["Soil working"],
+      "sections": [
+        { "title": "Soil working", "description": "Sample at least 3 plots of 0.1 ha.",
+          "items": [
+            { "kind": "indicator", "work": "Pits / soil working as per APO", "indicator": "Pits found in sample plots vs prescribed density (Nos/ha)", "band": "STD", "method": "Count pits in 0.1 ha sample plots and extrapolate", "evidence": ["Geo-tagged photographs", "Measurement book"] },
+            { "key": "sw_method", "label": "Type of soil working", "type": "select", "required": true, "options": ["Pits", "Trenches", "Ploughing", "Mounds", "Other"] },
+            { "key": "sw_method_other", "label": "Other soil working (specify)", "type": "text", "showIf": { "key": "sw_method", "op": "in", "values": ["Other"] }, "requiredIf": { "key": "sw_method", "op": "in", "values": ["Other"] } },
+            { "key": "sw_size_apo", "label": "Prescribed pit size (L x W x D)", "type": "text", "placeholder": "45 x 45 x 45 cm" },
+            { "key": "sw_spacing", "label": "Spacing between pits", "type": "number", "unit": "m" }
+          ] },
+        { "title": "Sample plot measurements", "description": "One row per 0.1 ha sample plot.", "repeatable": true, "key": "sw_plots", "minRows": 3, "maxRows": 30, "addLabel": "Add sample plot",
+          "items": [
+            { "key": "sw_plot_gps", "label": "Plot centre", "type": "gps", "required": true },
+            { "key": "sw_plot_pits", "label": "Pits counted in plot", "type": "number", "unit": "Nos", "required": true },
+            { "key": "sw_plot_density", "label": "Pits per hectare", "type": "formula", "formula": "{sw_plot_pits} * 10", "unit": "Nos/ha", "decimals": 0 },
+            { "key": "sw_pit_l", "label": "Sample pit length", "type": "number", "unit": "cm" },
+            { "key": "sw_pit_w", "label": "Sample pit width", "type": "number", "unit": "cm" },
+            { "key": "sw_pit_d", "label": "Sample pit depth", "type": "number", "unit": "cm" },
+            { "key": "sw_backfill", "label": "Pits refilled with soil / manure", "type": "radio", "required": true, "options": ["All", "Partially", "Not done"] },
+            { "key": "sw_plot_photo", "label": "Photograph of a pit with measuring tape", "type": "photo", "required": true }
+          ] }
+      ]
+    },
+    {
+      "code": "FENCE", "name": "Fencing", "match": ["Fencing"],
+      "sections": [
+        { "title": "Fencing - overview", "description": "Verify the fence against the APO / estimate.",
+          "items": [
+            { "kind": "indicator", "work": "Fence length erected", "indicator": "Running metres of fence found vs sanctioned (m)", "band": "STD", "method": "GPS / tape measurement along the fence line", "evidence": ["Geo-tagged photographs", "Measurement book", "GPS track of fence line"] },
+            { "key": "fc_types_count", "label": "No. of types of fencing", "type": "number", "min": 1, "max": 10, "required": true }
+          ] },
+        { "title": "Fencing type details", "description": "One row per type of fencing.", "repeatable": true, "key": "fc_types", "minRows": 1, "maxRows": 10, "rowsFromKey": "fc_types_count", "addLabel": "Add fencing type",
+          "items": [
+            { "key": "fc_type", "label": "Type of fencing", "type": "select", "required": true, "options": ["Barbed wire", "Chain link", "Stone wall", "Cattle-proof trench", "Live hedge", "Solar fence", "Others"] },
+            { "key": "fc_type_other", "label": "Name of fencing (Others)", "type": "text", "showIf": { "key": "fc_type", "op": "in", "values": ["Others"] }, "requiredIf": { "key": "fc_type", "op": "in", "values": ["Others"] } },
+            { "key": "fc_length", "label": "Length of fencing", "type": "number", "unit": "m", "required": true },
+            { "key": "fc_trench_depth", "label": "Depth of trench", "type": "number", "unit": "m", "showIf": { "key": "fc_type", "op": "in", "values": ["Cattle-proof trench"] }, "requiredIf": { "key": "fc_type", "op": "in", "values": ["Cattle-proof trench"] } },
+            { "key": "fc_trench_width", "label": "Top width of trench", "type": "number", "unit": "m", "showIf": { "key": "fc_type", "op": "in", "values": ["Cattle-proof trench"] } },
+            { "key": "fc_wall_height", "label": "Height of wall", "type": "number", "unit": "m", "showIf": { "key": "fc_type", "op": "in", "values": ["Stone wall"] } },
+            { "key": "fc_post_spacing", "label": "Average spacing of posts", "type": "number", "unit": "m", "showIf": { "key": "fc_type", "op": "in", "values": ["Barbed wire", "Chain link", "Solar fence"] } },
+            { "key": "fc_strands", "label": "Number of wire strands", "type": "number", "showIf": { "key": "fc_type", "op": "in", "values": ["Barbed wire", "Solar fence"] } },
+            { "key": "fc_intact", "label": "Length found intact", "type": "number", "unit": "m", "required": true },
+            { "key": "fc_intact_pct", "label": "Intact", "type": "formula", "formula": "{fc_intact} / {fc_length} * 100", "unit": "%", "decimals": 1 },
+            { "key": "fc_photos", "label": "Regular interval photographs", "type": "interval_photo", "lengthKey": "fc_length", "intervalMode": "tiered", "required": true, "help": "Up to 1 km every 250 m; 1-5 km every 500 m; 5-20 km every 1 km; 20-50 km every 2 km" },
+            { "key": "fc_kml", "label": "KML of fencing alignment", "type": "file" },
+            { "key": "fc_review", "label": "Overall review", "type": "select", "options": ["Satisfactory", "Partially satisfactory", "Unsatisfactory"] }
+          ] },
+        { "title": "Fence effectiveness",
+          "items": [
+            { "key": "fc_gate", "label": "Gate provided and lockable", "type": "yesno" },
+            { "key": "fc_breaches", "label": "Breaches found", "type": "number", "unit": "Nos" },
+            { "key": "fc_grazing", "label": "Evidence of grazing / cattle entry inside", "type": "radio", "required": true, "options": ["None", "Low", "Moderate", "Heavy"] },
+            { "key": "fc_remarks", "label": "Repairs required", "type": "textarea" }
+          ] }
+      ]
+    },
+    {
+      "code": "NURSERY", "name": "Nursery", "match": ["Nursery"],
+      "sections": [
+        { "title": "Nursery details",
+          "items": [
+            { "kind": "indicator", "work": "Seedlings raised", "indicator": "Healthy seedlings counted vs target (Nos)", "band": "STD", "method": "Bed-wise count of seedlings", "evidence": ["Geo-tagged photographs", "Nursery logbooks - sapling records"] },
+            { "key": "nu_name", "label": "Name of the nursery", "type": "text", "required": true },
+            { "key": "nu_gps", "label": "Nursery location", "type": "gps", "required": true },
+            { "key": "nu_type", "label": "Type of nursery", "type": "select", "required": true, "options": ["Permanent", "Temporary / site nursery", "Hi-tech", "Kisan / private"] },
+            { "key": "nu_area", "label": "Nursery area", "type": "number", "unit": "ha" },
+            { "key": "nu_register", "label": "Nursery register maintained", "type": "yesno", "required": true },
+            { "key": "nu_water", "label": "Irrigation source", "type": "select", "options": ["Borewell", "Open well", "Canal / stream", "Tanker", "None"] }
+          ] },
+        { "title": "Species-wise stock", "description": "One row per species raised.", "repeatable": true, "key": "nu_species", "minRows": 1, "maxRows": 60, "addLabel": "Add species",
+          "items": [
+            { "key": "nu_sp_name", "label": "Species", "type": "text", "required": true },
+            { "key": "nu_sp_target", "label": "Target as per APO", "type": "number", "unit": "Nos", "required": true },
+            { "key": "nu_sp_count", "label": "Healthy seedlings counted", "type": "number", "unit": "Nos", "required": true },
+            { "key": "nu_sp_pct", "label": "Achieved", "type": "formula", "formula": "{nu_sp_count} / {nu_sp_target} * 100", "unit": "%", "decimals": 1 },
+            { "key": "nu_sp_height", "label": "Average height", "type": "number", "unit": "cm" },
+            { "key": "nu_sp_container", "label": "Container", "type": "select", "options": ["Polybag", "Root trainer", "Bare root", "Other"] },
+            { "key": "nu_sp_health", "label": "Health of stock", "type": "radio", "options": ["Good", "Average", "Poor"] }
+          ] },
+        { "title": "Nursery infrastructure",
+          "items": [
+            { "key": "nu_infra", "label": "Facilities available", "type": "checkbox", "options": ["Shade net", "Mist chamber / poly house", "Irrigation system", "Store", "Compost / vermi pit", "Fencing", "Mother beds"] },
+            { "key": "nu_photos", "label": "Photographs of nursery beds", "type": "photo", "multiple": true, "required": true },
+            { "key": "nu_remarks", "label": "Observations", "type": "textarea" }
+          ] }
+      ]
+    },
+    {
+      "code": "INFRA", "name": "Essential infrastructure", "match": ["Essential infrastructure"],
+      "sections": [
+        { "title": "Infrastructure overview",
+          "items": [
+            { "kind": "indicator", "work": "Essential infrastructure created", "indicator": "Structures functional vs sanctioned (Nos)", "band": "INF", "method": "Site inspection; SoR / estimate", "evidence": ["Geo-tagged photographs", "Measurement book", "Completion certificate"] }
+          ] },
+        { "title": "Structures", "description": "One row per structure (hut, watch tower, path, tank ...).", "repeatable": true, "key": "in_items", "minRows": 1, "maxRows": 50, "addLabel": "Add structure",
+          "items": [
+            { "key": "in_kind", "label": "Structure", "type": "select", "required": true, "options": ["Protection hut / camp", "Watch tower", "Inspection path", "Water tank / storage", "Signboard", "Store", "Other"] },
+            { "key": "in_kind_other", "label": "Structure (specify)", "type": "text", "showIf": { "key": "in_kind", "op": "in", "values": ["Other"] }, "requiredIf": { "key": "in_kind", "op": "in", "values": ["Other"] } },
+            { "key": "in_qty_apo", "label": "Sanctioned", "type": "number", "unit": "Nos", "required": true },
+            { "key": "in_qty", "label": "Found", "type": "number", "unit": "Nos", "required": true },
+            { "key": "in_path_length", "label": "Length of path", "type": "number", "unit": "m", "showIf": { "key": "in_kind", "op": "in", "values": ["Inspection path"] } },
+            { "key": "in_condition", "label": "Condition", "type": "radio", "required": true, "options": ["Good", "Needs repair", "Damaged", "Not found"] },
+            { "key": "in_gps", "label": "Location", "type": "gps" },
+            { "key": "in_photo", "label": "Photograph", "type": "photo", "required": true }
+          ] }
+      ]
+    },
+    {
+      "code": "WATER", "name": "Watering", "match": ["Watering"],
+      "sections": [
+        { "title": "Watering",
+          "items": [
+            { "kind": "indicator", "work": "Watering of plants", "indicator": "Watering rounds done vs prescribed (Nos)", "band": "STD", "method": "Watering register and basin moisture check", "evidence": ["Geo-tagged photographs", "Watering register / muster roll"] },
+            { "key": "wa_source", "label": "Source of water", "type": "select", "required": true, "options": ["Tanker", "Borewell", "Pond / stream", "Drip system", "Rain-fed only"] },
+            { "key": "wa_frequency", "label": "Watering frequency", "type": "select", "options": ["Twice a week", "Weekly", "Fortnightly", "Monthly"] },
+            { "key": "wa_last", "label": "Date of last watering", "type": "date" },
+            { "key": "wa_basins", "label": "Basins found moist", "type": "radio", "required": true, "options": ["Most", "Some", "None"] },
+            { "key": "wa_register", "label": "Watering register maintained", "type": "yesno" },
+            { "key": "wa_photos", "label": "Photographs of watered basins", "type": "photo", "multiple": true, "required": true }
+          ] }
+      ]
+    },
+    {
+      "code": "CASUALTY", "name": "Casualty replacement", "match": ["Casuality/Mortality Replacement"], "ecological": true,
+      "sections": [
+        { "title": "Casualty replacement",
+          "items": [
+            { "kind": "indicator", "work": "Replacement planting", "indicator": "Survival of the replacement plantation (%)", "band": "PCT", "method": "Survival percentage in 10% of the plantation area", "evidence": ["Geo-tagged photographs", "Survival survey sheet", "Plantation journal"] },
+            { "key": "cr_planted", "label": "Saplings originally planted", "type": "number", "unit": "Nos", "required": true },
+            { "key": "cr_dead", "label": "Casualties found", "type": "number", "unit": "Nos", "required": true },
+            { "key": "cr_mortality", "label": "Mortality", "type": "formula", "formula": "{cr_dead} / {cr_planted} * 100", "unit": "%", "decimals": 1 },
+            { "key": "cr_replaced", "label": "Casualties replaced", "type": "number", "unit": "Nos", "required": true },
+            { "key": "cr_replaced_pct", "label": "Casualties replaced", "type": "formula", "formula": "{cr_replaced} / {cr_dead} * 100", "unit": "%", "decimals": 1 },
+            { "key": "cr_species", "label": "Species used for replacement", "type": "textarea" },
+            { "key": "cr_date", "label": "Date of replacement", "type": "date" }
+          ] },
+        { "title": "Survival sample plots", "description": "Cover 10% of the plantation area.", "repeatable": true, "key": "cr_plots", "minRows": 1, "maxRows": 50, "addLabel": "Add sample plot",
+          "items": [
+            { "key": "cr_plot_gps", "label": "Plot centre", "type": "gps", "required": true },
+            { "key": "cr_plot_planted", "label": "Plants expected in plot", "type": "number", "unit": "Nos", "required": true },
+            { "key": "cr_plot_alive", "label": "Plants alive", "type": "number", "unit": "Nos", "required": true },
+            { "key": "cr_plot_survival", "label": "Survival", "type": "formula", "formula": "{cr_plot_alive} / {cr_plot_planted} * 100", "unit": "%", "decimals": 1 },
+            { "key": "cr_plot_photo", "label": "Plot photograph", "type": "photo", "required": true }
+          ] }
+      ]
+    },
+    {
+      "code": "WEEDING", "name": "Weeding and tending", "match": ["Weeding, Tending and Cultural operations"], "ecological": true,
+      "sections": [
+        { "title": "Weeding, tending and cultural operations",
+          "items": [
+            { "kind": "indicator", "work": "Weeding and tending", "indicator": "Area weeded / tended vs prescribed (ha)", "band": "STD", "method": "Walk-through and quadrat check", "evidence": ["Geo-tagged photographs", "Muster roll / measurement book"] },
+            { "key": "we_ops", "label": "Operations done", "type": "checkbox", "required": true, "options": ["Weeding", "Soil working around plants", "Climber cutting", "Thala / basin making", "Mulching", "Manure / fertiliser", "Staking"] },
+            { "key": "we_rounds", "label": "Weeding rounds done this season", "type": "number", "unit": "Nos" },
+            { "key": "we_thala_pct", "label": "Plants with proper thala", "type": "number", "unit": "%", "min": 0, "max": 100, "showIf": { "key": "we_ops", "op": "in", "values": ["Thala / basin making"] } },
+            { "key": "we_weed_cover", "label": "Weed cover now", "type": "radio", "required": true, "options": ["Low", "Moderate", "Heavy"] },
+            { "key": "we_photos", "label": "Photographs after weeding", "type": "photo", "multiple": true, "required": true }
+          ] }
+      ]
+    },
+    {
+      "code": "WATCH", "name": "Watch and ward", "match": ["Watch and Ward", "Watch and Word"],
+      "sections": [
+        { "title": "Protection staff",
+          "items": [
+            { "kind": "indicator", "work": "Protection effectiveness", "indicator": "Area free of grazing / fire / illicit felling vs total (ha)", "band": "STD", "method": "Walk-through and interaction with JFMC", "evidence": ["Geo-tagged photographs", "Patrol register"] },
+            { "key": "ww_engaged", "label": "Watchers engaged", "type": "number", "unit": "Nos", "required": true },
+            { "key": "ww_months", "label": "Months engaged this year", "type": "number", "min": 0, "max": 12 },
+            { "key": "ww_present", "label": "Watcher present at the time of visit", "type": "yesno", "required": true },
+            { "key": "ww_register", "label": "Attendance / patrol register maintained", "type": "yesno" },
+            { "key": "ww_incident_count", "label": "Incidents noticed", "type": "number", "min": 0, "max": 50, "required": true }
+          ] },
+        { "title": "Incidents", "description": "One row per incident noticed.", "repeatable": true, "key": "ww_incidents", "minRows": 0, "maxRows": 50, "rowsFromKey": "ww_incident_count", "addLabel": "Add incident",
+          "items": [
+            { "key": "ww_inc_type", "label": "Incident", "type": "select", "required": true, "options": ["Grazing", "Fire", "Illicit felling", "Encroachment", "Other"] },
+            { "key": "ww_inc_area", "label": "Area affected", "type": "number", "unit": "ha" },
+            { "key": "ww_inc_gps", "label": "Location", "type": "gps" },
+            { "key": "ww_inc_photo", "label": "Photograph", "type": "photo" }
+          ] }
+      ]
+    },
+    {
+      "code": "FENCE-REP", "name": "Repair of fencing", "match": ["Repair of Fencing"],
+      "sections": [
+        { "title": "Repair of fencing",
+          "items": [
+            { "kind": "indicator", "work": "Fence repaired", "indicator": "Length of fence repaired vs sanctioned (m)", "band": "STD", "method": "Walk the repaired stretches with GPS / tape", "evidence": ["Geo-tagged photographs", "Measurement book"] },
+            { "key": "rf_type", "label": "Type of fencing repaired", "type": "select", "required": true, "options": ["Barbed wire", "Chain link", "Stone wall", "Cattle-proof trench", "Live hedge", "Solar fence", "Others"] },
+            { "key": "rf_work", "label": "Repair work done", "type": "checkbox", "required": true, "options": ["Posts replaced", "Wire replaced / tightened", "Trench desilted", "Wall rebuilt", "Gate repaired", "Gaps planted"] },
+            { "key": "rf_length", "label": "Length repaired", "type": "number", "unit": "m", "required": true },
+            { "key": "rf_breaches_left", "label": "Breaches still open", "type": "number", "unit": "Nos" },
+            { "key": "rf_photos", "label": "Photographs along repaired stretch", "type": "interval_photo", "lengthKey": "rf_length", "intervalMode": "tiered", "required": true }
+          ] }
+      ]
+    },
+    {
+      "code": "RECORDS", "name": "Record keeping", "match": ["Record keeping"],
+      "sections": [
+        { "title": "Records at site / range",
+          "items": [
+            { "kind": "indicator", "work": "Record keeping", "indicator": "Registers maintained vs prescribed (Nos)", "band": "STD", "method": "Check registers at the range / beat office", "evidence": ["Photographs of registers"] },
+            { "key": "rk_registers", "label": "Registers available", "type": "checkbox", "required": true, "options": ["Plantation journal", "Measurement book", "Nursery register", "Muster roll", "Stock register", "Patrol register", "Survival survey sheet"] },
+            { "key": "rk_uptodate", "label": "Entries up to date", "type": "radio", "required": true, "options": ["Fully", "Partially", "Not updated"] },
+            { "key": "rk_last", "label": "Date of last entry", "type": "date" },
+            { "key": "rk_photos", "label": "Photographs of registers", "type": "photo", "multiple": true, "required": true },
+            { "key": "rk_remarks", "label": "Observations", "type": "textarea" }
+          ] }
+      ]
+    },
+    {
+      "code": "TRANSPORT", "name": "Transportation of saplings", "match": ["Transportation of saplings/Planting stocks"],
+      "sections": [
+        { "title": "Transportation",
+          "items": [
+            { "kind": "indicator", "work": "Saplings transported", "indicator": "Saplings received at site vs dispatched (Nos)", "band": "STD", "method": "Challans / transit passes vs site stock register", "evidence": ["Challan / transit pass", "Stock register"] },
+            { "key": "tr_source", "label": "Source nursery", "type": "text", "required": true },
+            { "key": "tr_distance", "label": "Distance from nursery", "type": "number", "unit": "km" },
+            { "key": "tr_mode", "label": "Mode of transport", "type": "select", "options": ["Truck", "Tractor", "Head load", "Other"] }
+          ] },
+        { "title": "Consignments", "description": "One row per consignment / challan.", "repeatable": true, "key": "tr_lots", "minRows": 1, "maxRows": 50, "addLabel": "Add consignment",
+          "items": [
+            { "key": "tr_lot_species", "label": "Species", "type": "text", "required": true },
+            { "key": "tr_lot_sent", "label": "Saplings dispatched", "type": "number", "unit": "Nos", "required": true },
+            { "key": "tr_lot_received", "label": "Saplings received", "type": "number", "unit": "Nos", "required": true },
+            { "key": "tr_lot_loss", "label": "Transit loss", "type": "formula", "formula": "({tr_lot_sent} - {tr_lot_received}) / {tr_lot_sent} * 100", "unit": "%", "decimals": 1 },
+            { "key": "tr_lot_challan", "label": "Challan / transit pass", "type": "file" }
+          ] }
+      ]
+    },
+    {
+      "code": "PLANTING", "name": "Plantation of saplings", "match": ["Plantation of sapling and refilling of pits"], "ecological": true,
+      "sections": [
+        { "title": "Planting",
+          "items": [
+            { "kind": "indicator", "work": "Saplings planted", "indicator": "Saplings found in sample plots vs sanctioned density (Nos/ha)", "band": "STD", "method": "Count in 0.1 ha sample plots", "evidence": ["Geo-tagged photographs", "Plantation journal"] },
+            { "key": "pl_area", "label": "Planted area", "type": "number", "unit": "ha", "required": true },
+            { "key": "pl_density", "label": "Sanctioned density", "type": "number", "unit": "plants/ha", "required": true },
+            { "key": "pl_target", "label": "Saplings to be planted", "type": "formula", "formula": "{pl_area} * {pl_density}", "unit": "Nos", "decimals": 0 },
+            { "key": "pl_species", "label": "Species planted (as per APO)", "type": "textarea", "required": true },
+            { "key": "pl_date", "label": "Date of planting", "type": "date" },
+            { "key": "pl_refilled", "label": "Pits refilled after planting", "type": "radio", "options": ["All", "Partially", "Not done"] },
+            { "key": "pl_journal", "label": "Plantation journal updated", "type": "yesno", "required": true }
+          ] },
+        { "title": "Sample plots", "description": "0.1 ha plots - at least 3.", "repeatable": true, "key": "pl_plots", "minRows": 3, "maxRows": 50, "addLabel": "Add sample plot",
+          "items": [
+            { "key": "pl_plot_gps", "label": "Plot centre", "type": "gps", "required": true },
+            { "key": "pl_plot_count", "label": "Saplings counted", "type": "number", "unit": "Nos", "required": true },
+            { "key": "pl_plot_density", "label": "Density", "type": "formula", "formula": "{pl_plot_count} * 10", "unit": "plants/ha", "decimals": 0 },
+            { "key": "pl_plot_height", "label": "Average height", "type": "number", "unit": "cm" },
+            { "key": "pl_plot_photo", "label": "Plot photograph", "type": "photo", "required": true }
+          ] }
+      ]
+    },
+    {
+      "code": "INSPECT", "name": "Inspection", "match": ["Inspection"],
+      "sections": [
+        { "title": "Departmental inspections",
+          "items": [
+            { "kind": "indicator", "work": "Departmental inspections", "indicator": "Inspections done vs prescribed (Nos)", "band": "STD", "method": "Inspection notes in the plantation journal", "evidence": ["Plantation journal", "Inspection notes"] },
+            { "key": "ins_by", "label": "Last inspected by (officer / designation)", "type": "text", "required": true },
+            { "key": "ins_date", "label": "Date of last inspection", "type": "date", "required": true },
+            { "key": "ins_recorded", "label": "Inspection notes recorded in the plantation journal", "type": "yesno", "required": true },
+            { "key": "ins_actions", "label": "Action taken on earlier inspection notes", "type": "textarea" },
+            { "key": "ins_photos", "label": "Photographs", "type": "photo", "multiple": true }
+          ] }
+      ]
+    },
+    {
+      "code": "SP", "name": "Spillover", "perActivity": { "Pre-plantation": "SP-PRE", "Plantation": "SP-PLANT", "Post-plantation": "SP-POST", "Others": "SP-OTHER" },
+      "sections": [
+        { "title": "Spillover work",
+          "items": [
+            { "kind": "indicator", "work": "Spillover work", "indicator": "Spillover work completed vs carried over", "band": "STD", "method": "Physical verification against the earlier APO", "evidence": ["Geo-tagged photographs", "Measurement book", "Earlier APO"] },
+            { "key": "sp_year", "label": "APO year of original sanction", "type": "select", "required": true, "options": ["2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"] },
+            { "key": "sp_component", "label": "Component carried over", "type": "text", "required": true },
+            { "key": "sp_amount", "label": "Spillover amount", "type": "number", "unit": "Rs lakh" },
+            { "key": "sp_reason", "label": "Reason for spillover", "type": "textarea", "required": true },
+            { "key": "sp_photos", "label": "Photographs", "type": "photo", "multiple": true, "required": true }
+          ] }
+      ]
+    }
+  ],
+  "fallback": {
+    "sections": [
+      { "title": "Activity verification",
+        "items": [
+          { "kind": "indicator", "work": "Physical achievement", "indicator": "Physical achievement vs target", "band": "STD", "method": "Physical verification", "evidence": ["Geo-tagged photographs", "Measurement books / records"] },
+          { "key": "ot_name", "label": "Activity carried out (specify)", "type": "text", "required": true },
+          { "key": "ot_unit", "label": "Unit of measurement", "type": "text" },
+          { "key": "ot_quality", "label": "Quality of work", "type": "radio", "options": ["Good", "Satisfactory", "Poor"] },
+          { "key": "ot_photos", "label": "Photographs", "type": "photo", "multiple": true, "required": true },
+          { "key": "ot_remarks", "label": "Observations", "type": "textarea" }
+        ] }
+    ]
+  }
+}

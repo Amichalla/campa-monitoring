@@ -1,0 +1,134 @@
+.media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+    align-items: flex-start
+}
+
+figure {
+    margin: 0;
+    position: relative;
+    width: 130px;
+    display: flex;
+    flex-direction: column;
+    gap: .2rem
+}
+
+img,
+video {
+    width: 130px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    display: block;
+    background: #000
+}
+
+.doc {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    height: 100px;
+    padding: .5rem;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    font-size: .72rem;
+    word-break: break-all;
+    text-align: center;
+    text-decoration: none;
+    background: var(--bg)
+}
+
+.doc span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden
+}
+
+.rm {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    border: 0;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    background: rgba(0, 0, 0, .6);
+    color: #fff;
+    cursor: pointer
+}
+
+.cap {
+    font-size: .75rem !important;
+    padding: .2rem .35rem !important
+}
+
+figcaption,
+.geo {
+    font-size: .7rem;
+    color: var(--muted)
+}
+
+.media.drop {
+    outline: 2px dashed var(--brand);
+    outline-offset: 4px;
+    border-radius: 10px;
+    background: #e8f5e9
+}
+
+.hint {
+    color: var(--muted);
+    font-size: .72rem
+}
+
+.add {
+    display: flex;
+    gap: .4rem;
+    align-items: center;
+    flex-wrap: wrap;
+    min-height: 40px
+}
+
+.media .cam-view {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    background: #000;
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .cam-frame {
+        overflow: hidden;
+        line-height: 0;
+    }
+
+    video {
+        display: block;
+        width: auto;
+        height: auto;
+        max-width: 100vw;
+        max-height: calc(100dvh - 90px);
+    }
+}
+
+.media .cam-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+}

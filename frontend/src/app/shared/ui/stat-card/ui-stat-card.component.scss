@@ -1,0 +1,36 @@
+@use 'abstracts' as *;
+
+:host { display: block; min-width: 0; }
+
+.stat {
+  @include surface(var(--stat-card), var(--line));
+  @include flex(center, center, .35rem, column);
+  height: 100%;
+  min-height: 150px;
+  padding: 1rem .6rem;
+  text-align: center;
+  text-decoration: none;
+  color: var(--fg);
+  transition: transform $transition, box-shadow $transition;
+  &:is(a):hover { transform: translateY(-2px); box-shadow: $shadow; }
+
+  .ic { color: var(--brand-m); line-height: 0; margin-bottom: .2rem; }
+  .val { font-size: 1.45rem; font-weight: 700; color: var(--ink); line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .lbl { font-size: .86rem; color: var(--ink-soft, var(--fg)); line-height: 1.25; }
+  .sub { font-size: .74rem; color: var(--muted); }
+  .sk { width: 60%; height: 1.4rem; border-radius: 6px; background: linear-gradient(90deg, var(--line) 25%, var(--card) 50%, var(--line) 75%); background-size: 200% 100%; animation: sk 1.2s infinite; }
+
+  &.blue .ic { color: var(--guidance); }
+  &.earth .ic { color: var(--earth); }
+  &.amber .ic { color: #c77700; }
+  &.red .ic { color: var(--danger); }
+  &.teal .ic { color: #1f7a73; }
+
+  @include down(sm) {
+    min-height: 120px;
+    .val { font-size: 1.2rem; }
+    .lbl { font-size: .78rem; }
+  }
+}
+
+@keyframes sk { to { background-position: -200% 0; } }
